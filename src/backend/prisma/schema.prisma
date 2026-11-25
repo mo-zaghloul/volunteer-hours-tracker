@@ -1,0 +1,49 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int           @id @default(autoincrement())
+  email        String        @unique
+  passwordHash String
+  name         String
+  role         String        // STUDENT | NGO | COORDINATOR (validated with Zod)
+  opportunities Opportunity[]
+  applications Application[]
+}
+
+model Opportunity {
+  id          Int           @id @default(autoincrement())
+  ngoId       Int
+  ngo         User          @relation(fields: [ngoId], references: [id])
+  title       String
+  description String
+  date        DateTime
+  places      Int
+  applications Application[]
+}
+
+model Application {
+  id            Int          @id @default(autoincrement())
+  studentId     Int
+  student       User         @relation(fields: [studentId], references: [id])
+  opportunityId Int
+  opportunity   Opportunity  @relation(fields: [opportunityId], references: [id])
+  status        String       @default("APPLIED") // APPLIED | ACCEPTED | REJECTED
+  hours         HoursRecord[]
+  @@unique([studentId, opportunityId])
+}
+
+model HoursRecord {
+  id            Int          @id @default(autoincrement())
+  applicationId Int
+  application   Application  @relation(fields: [applicationId], references: [id])
+  date          DateTime
+  hours         Float
+  confirmedAt   DateTime?    // null = pending, set = confirmed by the NGO
+}
