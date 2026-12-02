@@ -1,0 +1,29 @@
+/** Errors the services throw. `middleware/errorHandler.ts` turns them into HTTP responses. */
+
+export interface ValidationIssue {
+  field: string;
+  message: string;
+}
+
+export class ValidationError extends Error {
+  constructor(public readonly issues: ValidationIssue[]) {
+    super('Validation failed');
+    this.name = 'ValidationError';
+  }
+}
+
+/** The request is fine, but clashes with existing data (e.g. duplicate email). */
+export class ConflictError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ConflictError';
+  }
+}
+
+/** Missing, wrong or expired credentials. */
+export class AuthenticationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'AuthenticationError';
+  }
+}
