@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import type { HoursRecordDto, VolunteerDto } from '@vht/shared';
-import { NotFoundError, ValidationError } from '../errors';
+import { NotFoundError, RuleViolationError, ValidationError } from '../errors';
 import type { HoursRepository } from '../repositories/hoursRepository';
-import { confirmedTotal, remainingAllowance, toDay } from './hoursRules';
+import { checkConfirmation, confirmedTotal, remainingAllowance, toDay } from './hoursRules';
 
 const confirmHoursSchema = z.object({
   /** The day the hours were worked. */
@@ -60,6 +60,15 @@ export class HoursService {
     const input = parseConfirmHours(body);
     const application = await this.repository.findApplication(applicationId);
     if (!application) throw new NotFoundError('Application not found');
+
+    // Entries of the same day add up; pending entries do not count.
+    const entries = await this.repository.findEntries(application.id);
+    const sameDay = entries.filter((entry) => toDay(entry.date) === input.date);
+    const violation = checkConfirmation({
+      hours: input.hours,
+      alreadyConfirmedHours: confirmedTotal(sameDay),
+    });
+    if (violation) throw new RuleViolationError(violation.code, violation.message);
 
     const confirmedAt = this.now();
     const entry = await this.repository.createConfirmedEntry({
