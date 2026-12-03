@@ -15,3 +15,24 @@ export const remainingAllowance = (confirmedHours: number): number =>
 
 /** YYYY-MM-DD of a Date, in UTC. The time-zone decision (Cairo is UTC+2) is open, see decisions.md. */
 export const toDay = (value: Date): string => value.toISOString().slice(0, 10);
+
+export interface RuleViolation {
+  code: string;
+  message: string;
+}
+
+export interface ConfirmationContext {
+  /** The hours the NGO wants to confirm now. */
+  hours: number;
+  /** Hours already confirmed for this student on this day (all entries add up). */
+  alreadyConfirmedHours: number;
+}
+
+/** May the NGO confirm these hours? Returns the first rule that says no, or null. */
+export function checkConfirmation(context: ConfirmationContext): RuleViolation | null {
+  // VHT-15: at most 8 hours per student per day for one opportunity.
+  if (roundHours(context.alreadyConfirmedHours + context.hours) > MAX_HOURS_PER_DAY) {
+    return { code: 'DAILY_LIMIT_EXCEEDED', message: 'Daily limit of 8 hours exceeded' };
+  }
+  return null;
+}

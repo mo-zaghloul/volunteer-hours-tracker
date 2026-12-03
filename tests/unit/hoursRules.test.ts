@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { confirmedTotal, remainingAllowance } from '../../src/backend/services/hoursRules';
+import {
+  checkConfirmation,
+  confirmedTotal,
+  remainingAllowance,
+} from '../../src/backend/services/hoursRules';
 
 describe('remainingAllowance (VHT-17)', () => {
   it('6 confirmed hours leave 2', () => expect(remainingAllowance(6)).toBe(2));
@@ -23,4 +27,23 @@ describe('confirmedTotal (only confirmed hours count)', () => {
     ).toBe(5.5);
   });
   it('is 0 without entries', () => expect(confirmedTotal([])).toBe(0));
+});
+
+describe('checkConfirmation: 8-hour daily limit (VHT-15)', () => {
+  const check = (alreadyConfirmedHours: number, hours: number) =>
+    checkConfirmation({ alreadyConfirmedHours, hours });
+
+  it('6 confirmed + 3 more is rejected with the backlog message', () => {
+    expect(check(6, 3)).toEqual({
+      code: 'DAILY_LIMIT_EXCEEDED',
+      message: 'Daily limit of 8 hours exceeded',
+    });
+  });
+  it('6 confirmed + 2 more is accepted (total 8)', () => expect(check(6, 2)).toBeNull());
+  it('8.5 hours in one entry is rejected', () =>
+    expect(check(0, 8.5)?.code).toBe('DAILY_LIMIT_EXCEEDED'));
+  it('decimals do not slip past the cap (7.9 + 0.1 ok, then 8 + 0.1 not)', () => {
+    expect(check(7.9, 0.1)).toBeNull();
+    expect(check(8, 0.1)?.code).toBe('DAILY_LIMIT_EXCEEDED');
+  });
 });

@@ -144,3 +144,46 @@ describe('POST /api/applications/:applicationId/hours validation (VHT-14b)', () 
     expect(res.body.hours).toBe(1.5);
   });
 });
+
+describe('POST /api/applications/:applicationId/hours daily limit (VHT-15)', () => {
+  const setup = async (alreadyConfirmed: number, pending = 0) => {
+    const { app, hours } = buildHoursApp();
+    const ngo = await signUp(app, 'NGO', 'Green Cairo');
+    addApplication(hours, { id: 100, opportunityId: 10, ngoId: ngo.id, date: YESTERDAY });
+    if (alreadyConfirmed) addEntry(hours, 100, alreadyConfirmed);
+    if (pending) addEntry(hours, 100, pending, false);
+    const send = (amount: number) =>
+      request(app)
+        .post('/api/applications/100/hours')
+        .set(bearer(ngo.token))
+        .send({ date: '2026-12-05', hours: amount });
+    return { hours, send };
+  };
+
+  it('6 confirmed + 3 more answers 422 "Daily limit of 8 hours exceeded" and saves nothing', async () => {
+    const { hours, send } = await setup(6);
+    const res = await send(3);
+    expect(res.status).toBe(422);
+    expect(res.body).toEqual({
+      error: 'DAILY_LIMIT_EXCEEDED',
+      message: 'Daily limit of 8 hours exceeded',
+    });
+    expect(hours.entries).toHaveLength(1);
+  });
+
+  it('6 confirmed + 2 more is accepted (total 8)', async () => {
+    const { hours, send } = await setup(6);
+    expect((await send(2)).status).toBe(201);
+    expect(hours.entries).toHaveLength(2);
+  });
+
+  it('8.5 hours in one entry is rejected', async () => {
+    const { send } = await setup(0);
+    expect((await send(8.5)).status).toBe(422);
+  });
+
+  it('pending hours do not use up the allowance', async () => {
+    const { send } = await setup(0, 7);
+    expect((await send(8)).status).toBe(201);
+  });
+});
