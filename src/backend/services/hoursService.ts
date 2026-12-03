@@ -65,6 +65,10 @@ export class HoursService {
     const entries = await this.repository.findEntries(application.id);
     const sameDay = entries.filter((entry) => toDay(entry.date) === input.date);
     const violation = checkConfirmation({
+      applicationStatus: application.status,
+      opportunityDay: toDay(application.opportunity.date),
+      entryDay: input.date,
+      today: toDay(this.now()),
       hours: input.hours,
       alreadyConfirmedHours: confirmedTotal(sameDay),
     });
