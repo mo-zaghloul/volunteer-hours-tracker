@@ -34,6 +34,25 @@ describe('GET /api/opportunities/:opportunityId/volunteers (VHT-13)', () => {
     });
   });
 
+  it('VHT-17: shows the remaining allowance so the NGO can disable the input at 0', async () => {
+    const { app, hours } = buildHoursApp();
+    const ngo = await signUp(app, 'NGO', 'Green Cairo');
+    addApplication(hours, { id: 100, opportunityId: 10, ngoId: ngo.id, date: YESTERDAY });
+    addApplication(hours, {
+      id: 101,
+      studentId: 2,
+      opportunityId: 10,
+      ngoId: ngo.id,
+      date: YESTERDAY,
+    });
+    addEntry(hours, 100, 6);
+    addEntry(hours, 101, 8);
+
+    const res = await request(app).get('/api/opportunities/10/volunteers').set(bearer(ngo.token));
+
+    expect(res.body.map((v: { remainingHours: number }) => v.remainingHours)).toEqual([2, 0]);
+  });
+
   it('answers 404 for an unknown opportunity', async () => {
     const { app } = buildHoursApp();
     const ngo = await signUp(app, 'NGO', 'Green Cairo');

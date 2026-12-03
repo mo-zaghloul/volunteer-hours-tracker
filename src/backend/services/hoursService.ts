@@ -1,8 +1,7 @@
-import { MAX_HOURS_PER_DAY } from '@vht/shared';
 import type { VolunteerDto } from '@vht/shared';
 import { NotFoundError } from '../errors';
 import type { HoursRepository } from '../repositories/hoursRepository';
-import { confirmedTotal } from './hoursRules';
+import { confirmedTotal, remainingAllowance } from './hoursRules';
 
 export class HoursService {
   constructor(private readonly repository: HoursRepository) {}
@@ -14,14 +13,16 @@ export class HoursService {
 
     const applications = await this.repository.findAcceptedApplications(opportunity.id);
     return Promise.all(
-      applications.map(async (application) => ({
-        applicationId: application.id,
-        studentId: application.studentId,
-        studentName: application.studentName,
-        confirmedHours: confirmedTotal(await this.repository.findEntries(application.id)),
-        // Placeholder until VHT-17 calculates the remaining daily allowance.
-        remainingHours: MAX_HOURS_PER_DAY,
-      })),
+      applications.map(async (application) => {
+        const confirmedHours = confirmedTotal(await this.repository.findEntries(application.id));
+        return {
+          applicationId: application.id,
+          studentId: application.studentId,
+          studentName: application.studentName,
+          confirmedHours,
+          remainingHours: remainingAllowance(confirmedHours),
+        };
+      }),
     );
   }
 }

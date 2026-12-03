@@ -54,3 +54,31 @@ describe('VHT-13: NGO sees accepted volunteers', () => {
     await expect(setup().service.listVolunteers(999)).rejects.toBeInstanceOf(NotFoundError);
   });
 });
+
+describe('VHT-17: see remaining daily allowance', () => {
+  const remainingFor = async (...amounts: number[]) => {
+    const { repository, service } = setup();
+    addApplication(repository, { id: 100, ...opportunity });
+    amounts.forEach((amount) => addEntry(repository, 100, amount));
+    return (await service.listVolunteers(10))[0];
+  };
+
+  it('6 confirmed hours show 2 hours remaining', async () => {
+    expect(await remainingFor(6)).toMatchObject({ confirmedHours: 6, remainingHours: 2 });
+  });
+
+  it('8 confirmed hours show 0 remaining', async () => {
+    expect(await remainingFor(8)).toMatchObject({ confirmedHours: 8, remainingHours: 0 });
+  });
+
+  it('several entries add up: 3 + 2.5 leave 2.5', async () => {
+    expect(await remainingFor(3, 2.5)).toMatchObject({ confirmedHours: 5.5, remainingHours: 2.5 });
+  });
+
+  it('pending hours do not reduce the allowance', async () => {
+    const { repository, service } = setup();
+    addApplication(repository, { id: 100, ...opportunity });
+    addEntry(repository, 100, 5, false);
+    expect((await service.listVolunteers(10))[0].remainingHours).toBe(8);
+  });
+});
