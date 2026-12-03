@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { NotFoundError } from '../../src/backend/errors';
 import { HoursService } from '../../src/backend/services/hoursService';
-import { addApplication, addEntry, YESTERDAY } from '../helpers/hoursTestApp';
+import { addApplication, addEntry, NOW, YESTERDAY } from '../helpers/hoursTestApp';
 import { InMemoryHoursRepository } from '../helpers/inMemoryHoursRepository';
 
 const setup = () => {
@@ -80,5 +80,28 @@ describe('VHT-17: see remaining daily allowance', () => {
     addApplication(repository, { id: 100, ...opportunity });
     addEntry(repository, 100, 5, false);
     expect((await service.listVolunteers(10))[0].remainingHours).toBe(8);
+  });
+});
+
+describe("VHT-14a: NGO confirms a volunteer's hours", () => {
+  it('saves a confirmed entry (confirmedAt = now) for the accepted student', async () => {
+    const { repository } = setup();
+    const service = new HoursService(repository, () => NOW);
+    addApplication(repository, { id: 100, ...opportunity });
+
+    const record = await service.confirmHours(100, { date: '2026-12-05', hours: 4 });
+
+    expect(record).toMatchObject({ applicationId: 100, date: '2026-12-05', hours: 4 });
+    expect(record.confirmedAt).toBe(NOW.toISOString());
+    expect(repository.entries).toHaveLength(1);
+  });
+
+  it('throws NotFoundError for an unknown application and saves nothing', async () => {
+    const { repository } = setup();
+    const service = new HoursService(repository, () => NOW);
+    await expect(
+      service.confirmHours(999, { date: '2026-12-05', hours: 4 }),
+    ).rejects.toBeInstanceOf(NotFoundError);
+    expect(repository.entries).toHaveLength(0);
   });
 });

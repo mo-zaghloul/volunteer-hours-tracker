@@ -18,6 +18,8 @@ import { AuthService } from './services/authService';
 export interface AppDependencies {
   userRepository?: UserRepository;
   hoursRepository?: HoursRepository;
+  /** Injected clock for time-based rules; defaults to the real time. */
+  now?: () => Date;
   jwtSecret?: string;
   bcryptRounds?: number;
 }
@@ -36,7 +38,10 @@ export function createApp(deps: AppDependencies = {}) {
 
   app.use('/api/health', healthRouter);
   app.use('/api/auth', createAuthRouter(authService, auth.requireAuth));
-  const hoursService = new HoursService(deps.hoursRepository ?? lazyHoursRepository(getPrisma));
+  const hoursService = new HoursService(
+    deps.hoursRepository ?? lazyHoursRepository(getPrisma),
+    deps.now,
+  );
   app.use('/api', createHoursRouter(hoursService, auth.requireRole('NGO')));
   // Feature routers (opportunities, applications, ...) are registered here, before the error handler.
 

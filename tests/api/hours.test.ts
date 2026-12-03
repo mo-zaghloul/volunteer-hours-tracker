@@ -81,3 +81,31 @@ describe('GET /api/opportunities/:opportunityId/volunteers (VHT-13)', () => {
     expect((await request(app).get('/api/opportunities/10/volunteers')).status).toBe(401);
   });
 });
+
+describe('POST /api/applications/:applicationId/hours (VHT-14a)', () => {
+  it('confirms 4 hours and answers 201 with the saved entry', async () => {
+    const { app, hours } = buildHoursApp();
+    const ngo = await signUp(app, 'NGO', 'Green Cairo');
+    addApplication(hours, { id: 100, opportunityId: 10, ngoId: ngo.id, date: YESTERDAY });
+
+    const res = await request(app)
+      .post('/api/applications/100/hours')
+      .set(bearer(ngo.token))
+      .send({ date: '2026-12-05', hours: 4 });
+
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({ applicationId: 100, date: '2026-12-05', hours: 4 });
+    expect(res.body.confirmedAt).toBeTruthy();
+    expect(hours.entries).toHaveLength(1);
+  });
+
+  it('answers 404 for an unknown application', async () => {
+    const { app } = buildHoursApp();
+    const ngo = await signUp(app, 'NGO', 'Green Cairo');
+    const res = await request(app)
+      .post('/api/applications/999/hours')
+      .set(bearer(ngo.token))
+      .send({ date: '2026-12-05', hours: 4 });
+    expect(res.status).toBe(404);
+  });
+});
