@@ -116,3 +116,23 @@ Then('the NGO sees {string}', function (expected: string) {
     assert.equal(response.body.message ?? response.body.issues?.[0]?.message, expected);
   }
 });
+
+const otherNgos = new Map<string, { token: string; id: number }>();
+
+Given('another NGO {string}', async function (name: string) {
+  otherNgos.set(name, await signUp(app, 'NGO', name));
+});
+
+When(
+  '{string} confirms {string} hours for {string}',
+  async function (ngoName: string, amount: string, student: string) {
+    response = await request(app)
+      .post(`/api/applications/${applications.get(student)}/hours`)
+      .set(bearer(otherNgos.get(ngoName)!.token))
+      .send({ date: '2026-12-05', hours: asHours(amount) });
+  },
+);
+
+Then('no hours are saved', function () {
+  assert.equal(hours.entries.length, 0);
+});
