@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import type { RequestHandler } from 'express';
 import { NotFoundError } from '../errors';
-import type { HoursService } from '../services/hoursService';
+import type { ConfirmHoursInput, HoursService } from '../services/hoursService';
 
 /** A path id that is not a positive whole number cannot match anything. */
 function parseId(value: unknown): number {
@@ -19,6 +19,14 @@ export function createHoursRouter(service: HoursService, requireNgo: RequestHand
 
   router.get('/opportunities/:opportunityId/volunteers', requireNgo, async (req, res) => {
     res.json(await service.listVolunteers(parseId(req.params.opportunityId)));
+  });
+
+  router.post('/applications/:applicationId/hours', requireNgo, async (req, res) => {
+    const record = await service.confirmHours(
+      parseId(req.params.applicationId),
+      req.body as ConfirmHoursInput,
+    );
+    res.status(201).json(record);
   });
 
   return router;

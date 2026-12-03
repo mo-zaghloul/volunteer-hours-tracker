@@ -49,7 +49,10 @@ export function createApp(deps: AppDependencies = {}) {
 
   app.use('/api/health', healthRouter);
   app.use('/api/auth', createAuthRouter(authService, auth.requireAuth));
-  const hoursService = new HoursService(deps.hoursRepository ?? lazyHoursRepository(getPrisma));
+  const hoursService = new HoursService(
+    deps.hoursRepository ?? lazyHoursRepository(getPrisma),
+    deps.now,
+  );
   app.use('/api', createHoursRouter(hoursService, auth.requireRole('NGO')));
   const certificates = new CertificateService(
     deps.certificateRepository ?? lazy(() => new PrismaCertificateRepository(getPrisma())),

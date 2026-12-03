@@ -19,6 +19,7 @@ export function buildHoursApp() {
     hoursRepository: hours,
     jwtSecret: 'test-secret',
     bcryptRounds: 4,
+    now: () => NOW,
   });
   return { app, hours };
 }

@@ -12,3 +12,6 @@ export const confirmedTotal = (
 /** VHT-17: hours the NGO can still confirm for this volunteer today (never below 0). */
 export const remainingAllowance = (confirmedHours: number): number =>
   Math.max(0, roundHours(MAX_HOURS_PER_DAY - confirmedHours));
+
+/** YYYY-MM-DD of a Date, in UTC. The time-zone decision (Cairo is UTC+2) is open, see decisions.md. */
+export const toDay = (value: Date): string => value.toISOString().slice(0, 10);
