@@ -6,6 +6,7 @@ import {
   bearer,
   buildHoursApp,
   signUp,
+  TOMORROW,
   YESTERDAY,
 } from '../helpers/hoursTestApp';
 
@@ -185,5 +186,55 @@ describe('POST /api/applications/:applicationId/hours daily limit (VHT-15)', () 
   it('pending hours do not use up the allowance', async () => {
     const { send } = await setup(0, 7);
     expect((await send(8)).status).toBe(201);
+  });
+});
+
+describe('POST /api/applications/:applicationId/hours impossible confirmations (VHT-16)', () => {
+  const setup = async (options: { status?: string; date?: Date } = {}) => {
+    const { app, hours } = buildHoursApp();
+    const ngo = await signUp(app, 'NGO', 'Green Cairo');
+    addApplication(hours, {
+      id: 100,
+      status: options.status,
+      opportunityId: 10,
+      ngoId: ngo.id,
+      date: options.date ?? YESTERDAY,
+    });
+    const send = (day: string) =>
+      request(app)
+        .post('/api/applications/100/hours')
+        .set(bearer(ngo.token))
+        .send({ date: day, hours: 4 });
+    return { hours, send };
+  };
+
+  it('a future opportunity answers 422 "Activity has not happened yet"', async () => {
+    const { hours, send } = await setup({ date: TOMORROW });
+    const res = await send('2026-12-07');
+    expect(res.status).toBe(422);
+    expect(res.body).toEqual({
+      error: 'ACTIVITY_NOT_HAPPENED',
+      message: 'Activity has not happened yet',
+    });
+    expect(hours.entries).toHaveLength(0);
+  });
+
+  it.each(['APPLIED', 'REJECTED'])(
+    'a student whose application is %s is refused',
+    async (status) => {
+      const { hours, send } = await setup({ status });
+      const res = await send('2026-12-05');
+      expect(res.status).toBe(422);
+      expect(res.body.error).toBe('APPLICATION_NOT_ACCEPTED');
+      expect(hours.entries).toHaveLength(0);
+    },
+  );
+
+  it('a date other than the opportunity date is refused', async () => {
+    const { hours, send } = await setup();
+    const res = await send('2026-12-04');
+    expect(res.status).toBe(422);
+    expect(res.body.error).toBe('DATE_NOT_OPPORTUNITY_DATE');
+    expect(hours.entries).toHaveLength(0);
   });
 });
