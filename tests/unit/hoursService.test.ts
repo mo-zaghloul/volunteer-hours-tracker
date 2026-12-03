@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NotFoundError } from '../../src/backend/errors';
+import { NotFoundError, ValidationError } from '../../src/backend/errors';
 import { HoursService } from '../../src/backend/services/hoursService';
 import { addApplication, addEntry, NOW, YESTERDAY } from '../helpers/hoursTestApp';
 import { InMemoryHoursRepository } from '../helpers/inMemoryHoursRepository';
@@ -103,5 +103,40 @@ describe("VHT-14a: NGO confirms a volunteer's hours", () => {
       service.confirmHours(999, { date: '2026-12-05', hours: 4 }),
     ).rejects.toBeInstanceOf(NotFoundError);
     expect(repository.entries).toHaveLength(0);
+  });
+});
+
+describe('VHT-14b: invalid hours are rejected', () => {
+  it.each([
+    ['zero', 0],
+    ['a negative number', -2],
+    ['a non-number', 'four'],
+    ['missing', undefined],
+    ['NaN', Number.NaN],
+  ])('hours %s gives a validation error and saves nothing', async (_name, hoursValue) => {
+    const { repository } = setup();
+    const service = new HoursService(repository, () => NOW);
+    addApplication(repository, { id: 100, ...opportunity });
+
+    await expect(
+      service.confirmHours(100, { date: '2026-12-05', hours: hoursValue }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    expect(repository.entries).toHaveLength(0);
+  });
+
+  it('1.5 hours is accepted', async () => {
+    const { repository } = setup();
+    const service = new HoursService(repository, () => NOW);
+    addApplication(repository, { id: 100, ...opportunity });
+    expect((await service.confirmHours(100, { date: '2026-12-05', hours: 1.5 })).hours).toBe(1.5);
+  });
+
+  it('a malformed date is a validation error', async () => {
+    const { repository } = setup();
+    const service = new HoursService(repository, () => NOW);
+    addApplication(repository, { id: 100, ...opportunity });
+    await expect(
+      service.confirmHours(100, { date: '05/12/2026', hours: 4 }),
+    ).rejects.toBeInstanceOf(ValidationError);
   });
 });
