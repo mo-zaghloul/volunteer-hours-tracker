@@ -1,12 +1,31 @@
+import { z } from 'zod';
 import type { HoursRecordDto, VolunteerDto } from '@vht/shared';
-import { NotFoundError } from '../errors';
+import { NotFoundError, ValidationError } from '../errors';
 import type { HoursRepository } from '../repositories/hoursRepository';
 import { confirmedTotal, remainingAllowance, toDay } from './hoursRules';
 
-export interface ConfirmHoursInput {
-  /** The day the hours were worked, YYYY-MM-DD. */
-  date: string;
-  hours: number;
+const confirmHoursSchema = z.object({
+  /** The day the hours were worked. */
+  date: z
+    .string({ message: 'Date is required' })
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be in the format YYYY-MM-DD'),
+  // 1.5 is valid; 0, negative numbers and non-numbers are not (VHT-14b).
+  hours: z.number({ message: 'Hours must be a number' }).positive('Hours must be greater than 0'),
+});
+
+export type ConfirmHoursInput = z.infer<typeof confirmHoursSchema>;
+
+function parseConfirmHours(body: unknown): ConfirmHoursInput {
+  const result = confirmHoursSchema.safeParse(body);
+  if (!result.success) {
+    throw new ValidationError(
+      result.error.issues.map((issue) => ({
+        field: issue.path.map(String).join('.'),
+        message: issue.message,
+      })),
+    );
+  }
+  return result.data;
 }
 
 export class HoursService {
@@ -37,7 +56,8 @@ export class HoursService {
   }
 
   /** VHT-14a: the NGO confirms the hours a volunteer worked; the entry is saved as confirmed. */
-  async confirmHours(applicationId: number, input: ConfirmHoursInput): Promise<HoursRecordDto> {
+  async confirmHours(applicationId: number, body: unknown): Promise<HoursRecordDto> {
+    const input = parseConfirmHours(body);
     const application = await this.repository.findApplication(applicationId);
     if (!application) throw new NotFoundError('Application not found');
 

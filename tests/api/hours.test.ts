@@ -109,3 +109,38 @@ describe('POST /api/applications/:applicationId/hours (VHT-14a)', () => {
     expect(res.status).toBe(404);
   });
 });
+
+describe('POST /api/applications/:applicationId/hours validation (VHT-14b)', () => {
+  const setup = async () => {
+    const { app, hours } = buildHoursApp();
+    const ngo = await signUp(app, 'NGO', 'Green Cairo');
+    addApplication(hours, { id: 100, opportunityId: 10, ngoId: ngo.id, date: YESTERDAY });
+    const send = (body: object) =>
+      request(app).post('/api/applications/100/hours').set(bearer(ngo.token)).send(body);
+    return { hours, send };
+  };
+
+  it.each([0, -3, 'four'])(
+    'hours %j answers 400 with a field message and saves nothing',
+    async (value) => {
+      const { hours, send } = await setup();
+      const res = await send({ date: '2026-12-05', hours: value });
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe('VALIDATION_ERROR');
+      expect(res.body.issues[0].field).toBe('hours');
+      expect(hours.entries).toHaveLength(0);
+    },
+  );
+
+  it('a missing body answers 400', async () => {
+    const { send } = await setup();
+    expect((await send({})).status).toBe(400);
+  });
+
+  it('1.5 hours is accepted', async () => {
+    const { send } = await setup();
+    const res = await send({ date: '2026-12-05', hours: 1.5 });
+    expect(res.status).toBe(201);
+    expect(res.body.hours).toBe(1.5);
+  });
+});
