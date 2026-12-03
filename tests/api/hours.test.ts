@@ -1,0 +1,64 @@
+import request from 'supertest';
+import { describe, expect, it } from 'vitest';
+import {
+  addApplication,
+  addEntry,
+  bearer,
+  buildHoursApp,
+  signUp,
+  YESTERDAY,
+} from '../helpers/hoursTestApp';
+
+describe('GET /api/opportunities/:opportunityId/volunteers (VHT-13)', () => {
+  it('returns the accepted volunteers with their confirmed hours to the NGO', async () => {
+    const { app, hours } = buildHoursApp();
+    const ngo = await signUp(app, 'NGO', 'Green Cairo');
+    addApplication(hours, { id: 100, opportunityId: 10, ngoId: ngo.id, date: YESTERDAY });
+    addApplication(hours, {
+      id: 101,
+      status: 'REJECTED',
+      opportunityId: 10,
+      ngoId: ngo.id,
+      date: YESTERDAY,
+    });
+    addEntry(hours, 100, 4);
+
+    const res = await request(app).get('/api/opportunities/10/volunteers').set(bearer(ngo.token));
+
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveLength(1);
+    expect(res.body[0]).toMatchObject({
+      applicationId: 100,
+      studentName: 'Sara Ali',
+      confirmedHours: 4,
+    });
+  });
+
+  it('answers 404 for an unknown opportunity', async () => {
+    const { app } = buildHoursApp();
+    const ngo = await signUp(app, 'NGO', 'Green Cairo');
+
+    const res = await request(app).get('/api/opportunities/999/volunteers').set(bearer(ngo.token));
+
+    expect(res.status).toBe(404);
+    expect(res.body.error).toBe('NOT_FOUND');
+  });
+
+  it('answers 404 for an id that is not a number', async () => {
+    const { app } = buildHoursApp();
+    const ngo = await signUp(app, 'NGO', 'Green Cairo');
+    expect(
+      (await request(app).get('/api/opportunities/abc/volunteers').set(bearer(ngo.token))).status,
+    ).toBe(404);
+  });
+
+  it('VHT-6: a student gets 403 and no token gets 401', async () => {
+    const { app } = buildHoursApp();
+    const student = await signUp(app, 'STUDENT', 'Sara Ali');
+    expect(
+      (await request(app).get('/api/opportunities/10/volunteers').set(bearer(student.token)))
+        .status,
+    ).toBe(403);
+    expect((await request(app).get('/api/opportunities/10/volunteers')).status).toBe(401);
+  });
+});

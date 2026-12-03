@@ -94,3 +94,19 @@ export class PrismaHoursRepository implements HoursRepository {
     return this.prisma.hoursRecord.create({ data });
   }
 }
+
+/**
+ * The production default: the Prisma client is only created when the first hours request arrives,
+ * so tests of other features (auth, health) never need a database client.
+ */
+export function lazyHoursRepository(createPrisma: () => PrismaClient): HoursRepository {
+  let repository: PrismaHoursRepository | undefined;
+  const real = () => (repository ??= new PrismaHoursRepository(createPrisma()));
+  return {
+    findOpportunity: (id) => real().findOpportunity(id),
+    findAcceptedApplications: (id) => real().findAcceptedApplications(id),
+    findApplication: (id) => real().findApplication(id),
+    findEntries: (id) => real().findEntries(id),
+    createConfirmedEntry: (data) => real().createConfirmedEntry(data),
+  };
+}

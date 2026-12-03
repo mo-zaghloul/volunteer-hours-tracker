@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { PrismaClient } from '@prisma/client';
-import { PrismaHoursRepository } from '../../src/backend/repositories/hoursRepository';
+import {
+  lazyHoursRepository,
+  PrismaHoursRepository,
+} from '../../src/backend/repositories/hoursRepository';
 
 // No real database in unit tests: a fake Prisma client checks the queries and the mapping.
 const fakePrisma = (models: object) => models as unknown as PrismaClient;
@@ -46,5 +49,20 @@ describe('PrismaHoursRepository', () => {
 
     await expect(repo.createConfirmedEntry(data)).resolves.toMatchObject(data);
     expect(create).toHaveBeenCalledWith({ data });
+  });
+});
+
+describe('lazyHoursRepository', () => {
+  it('does not create the Prisma client until the first call', async () => {
+    const createPrisma = vi.fn(() =>
+      fakePrisma({ opportunity: { findUnique: vi.fn().mockResolvedValue(null) } }),
+    );
+    const repo = lazyHoursRepository(createPrisma);
+    expect(createPrisma).not.toHaveBeenCalled();
+
+    await repo.findOpportunity(1);
+    await repo.findOpportunity(2);
+
+    expect(createPrisma).toHaveBeenCalledTimes(1);
   });
 });
