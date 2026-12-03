@@ -2,6 +2,7 @@ import type { ErrorRequestHandler } from 'express';
 import {
   AuthenticationError,
   ConflictError,
+  ForbiddenError,
   NotFoundError,
   RuleViolationError,
   ValidationError,
@@ -17,6 +18,8 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
     res.status(409).json({ error: 'CONFLICT', message: error.message });
   } else if (error instanceof AuthenticationError) {
     res.status(401).json({ error: 'UNAUTHORIZED', message: error.message });
+  } else if (error instanceof ForbiddenError) {
+    res.status(403).json({ error: 'FORBIDDEN', message: error.message });
   } else if (error instanceof RuleViolationError) {
     res.status(422).json({ error: error.code, message: error.message });
   } else if (error instanceof NotFoundError) {

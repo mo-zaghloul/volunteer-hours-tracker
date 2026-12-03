@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NotFoundError, ValidationError } from '../../src/backend/errors';
+import { ForbiddenError, NotFoundError, ValidationError } from '../../src/backend/errors';
 import { HoursService } from '../../src/backend/services/hoursService';
 import { addApplication, addEntry, NOW, YESTERDAY } from '../helpers/hoursTestApp';
 import { InMemoryHoursRepository } from '../helpers/inMemoryHoursRepository';
@@ -8,7 +8,8 @@ const setup = () => {
   const repository = new InMemoryHoursRepository();
   return { repository, service: new HoursService(repository) };
 };
-const opportunity = { opportunityId: 10, ngoId: 5, date: YESTERDAY };
+const NGO_ID = 5;
+const opportunity = { opportunityId: 10, ngoId: NGO_ID, date: YESTERDAY };
 
 describe('VHT-13: NGO sees accepted volunteers', () => {
   it('lists only ACCEPTED students, not applied or rejected ones', async () => {
@@ -27,7 +28,7 @@ describe('VHT-13: NGO sees accepted volunteers', () => {
       ...opportunity,
     });
 
-    const volunteers = await service.listVolunteers(10);
+    const volunteers = await service.listVolunteers(NGO_ID, 10);
 
     expect(volunteers.map((v) => v.studentName)).toEqual(['Sara Ali']);
   });
@@ -38,7 +39,7 @@ describe('VHT-13: NGO sees accepted volunteers', () => {
     addEntry(repository, 100, 4);
     addEntry(repository, 100, 3, false);
 
-    const [sara] = await service.listVolunteers(10);
+    const [sara] = await service.listVolunteers(NGO_ID, 10);
 
     expect(sara.confirmedHours).toBe(4);
   });
@@ -47,11 +48,11 @@ describe('VHT-13: NGO sees accepted volunteers', () => {
     const { repository, service } = setup();
     addApplication(repository, { id: 100, ...opportunity });
 
-    expect((await service.listVolunteers(10))[0].confirmedHours).toBe(0);
+    expect((await service.listVolunteers(NGO_ID, 10))[0].confirmedHours).toBe(0);
   });
 
   it('throws NotFoundError for an unknown opportunity', async () => {
-    await expect(setup().service.listVolunteers(999)).rejects.toBeInstanceOf(NotFoundError);
+    await expect(setup().service.listVolunteers(NGO_ID, 999)).rejects.toBeInstanceOf(NotFoundError);
   });
 });
 
@@ -60,7 +61,7 @@ describe('VHT-17: see remaining daily allowance', () => {
     const { repository, service } = setup();
     addApplication(repository, { id: 100, ...opportunity });
     amounts.forEach((amount) => addEntry(repository, 100, amount));
-    return (await service.listVolunteers(10))[0];
+    return (await service.listVolunteers(NGO_ID, 10))[0];
   };
 
   it('6 confirmed hours show 2 hours remaining', async () => {
@@ -79,7 +80,7 @@ describe('VHT-17: see remaining daily allowance', () => {
     const { repository, service } = setup();
     addApplication(repository, { id: 100, ...opportunity });
     addEntry(repository, 100, 5, false);
-    expect((await service.listVolunteers(10))[0].remainingHours).toBe(8);
+    expect((await service.listVolunteers(NGO_ID, 10))[0].remainingHours).toBe(8);
   });
 });
 
@@ -89,7 +90,7 @@ describe("VHT-14a: NGO confirms a volunteer's hours", () => {
     const service = new HoursService(repository, () => NOW);
     addApplication(repository, { id: 100, ...opportunity });
 
-    const record = await service.confirmHours(100, { date: '2026-12-05', hours: 4 });
+    const record = await service.confirmHours(NGO_ID, 100, { date: '2026-12-05', hours: 4 });
 
     expect(record).toMatchObject({ applicationId: 100, date: '2026-12-05', hours: 4 });
     expect(record.confirmedAt).toBe(NOW.toISOString());
@@ -100,7 +101,7 @@ describe("VHT-14a: NGO confirms a volunteer's hours", () => {
     const { repository } = setup();
     const service = new HoursService(repository, () => NOW);
     await expect(
-      service.confirmHours(999, { date: '2026-12-05', hours: 4 }),
+      service.confirmHours(NGO_ID, 999, { date: '2026-12-05', hours: 4 }),
     ).rejects.toBeInstanceOf(NotFoundError);
     expect(repository.entries).toHaveLength(0);
   });
@@ -119,7 +120,7 @@ describe('VHT-14b: invalid hours are rejected', () => {
     addApplication(repository, { id: 100, ...opportunity });
 
     await expect(
-      service.confirmHours(100, { date: '2026-12-05', hours: hoursValue }),
+      service.confirmHours(NGO_ID, 100, { date: '2026-12-05', hours: hoursValue }),
     ).rejects.toBeInstanceOf(ValidationError);
     expect(repository.entries).toHaveLength(0);
   });
@@ -128,7 +129,9 @@ describe('VHT-14b: invalid hours are rejected', () => {
     const { repository } = setup();
     const service = new HoursService(repository, () => NOW);
     addApplication(repository, { id: 100, ...opportunity });
-    expect((await service.confirmHours(100, { date: '2026-12-05', hours: 1.5 })).hours).toBe(1.5);
+    expect(
+      (await service.confirmHours(NGO_ID, 100, { date: '2026-12-05', hours: 1.5 })).hours,
+    ).toBe(1.5);
   });
 
   it('a malformed date is a validation error', async () => {
@@ -136,7 +139,38 @@ describe('VHT-14b: invalid hours are rejected', () => {
     const service = new HoursService(repository, () => NOW);
     addApplication(repository, { id: 100, ...opportunity });
     await expect(
-      service.confirmHours(100, { date: '05/12/2026', hours: 4 }),
+      service.confirmHours(NGO_ID, 100, { date: '05/12/2026', hours: 4 }),
     ).rejects.toBeInstanceOf(ValidationError);
+  });
+});
+
+describe('VHT-18: only the owning NGO', () => {
+  const OTHER_NGO = 6;
+
+  it('another NGO cannot confirm hours and nothing is saved', async () => {
+    const { repository } = setup();
+    const service = new HoursService(repository, () => NOW);
+    addApplication(repository, { id: 100, ...opportunity });
+
+    await expect(
+      service.confirmHours(OTHER_NGO, 100, { date: '2026-12-05', hours: 4 }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+    expect(repository.entries).toHaveLength(0);
+  });
+
+  it('another NGO gets Forbidden even for an invalid body (ownership comes first)', async () => {
+    const { repository } = setup();
+    const service = new HoursService(repository, () => NOW);
+    addApplication(repository, { id: 100, ...opportunity });
+
+    await expect(service.confirmHours(OTHER_NGO, 100, { hours: -1 })).rejects.toBeInstanceOf(
+      ForbiddenError,
+    );
+  });
+
+  it('another NGO cannot list the volunteers', async () => {
+    const { repository, service } = setup();
+    addApplication(repository, { id: 100, ...opportunity });
+    await expect(service.listVolunteers(OTHER_NGO, 10)).rejects.toBeInstanceOf(ForbiddenError);
   });
 });
