@@ -12,10 +12,13 @@ import {
   YESTERDAY,
 } from '../../tests/helpers/hoursTestApp';
 
-interface Volunteer {
-  studentName: string;
-  confirmedHours: number;
-  remainingHours: number;
+interface ApiResponse {
+  status: number;
+  body: {
+    message?: string;
+    issues?: { message: string }[];
+    [key: string]: unknown;
+  };
 }
 
 let app: ReturnType<typeof buildHoursApp>['app'];
@@ -24,13 +27,17 @@ let ngo: { token: string; id: number };
 let applications: Map<string, number>;
 let nextApplicationId: number;
 let opportunityDate: Date;
-let volunteers: Volunteer[];
+let response: ApiResponse;
 
 Before(function () {
   ({ app, hours } = buildHoursApp());
   applications = new Map();
   nextApplicationId = 100;
 });
+
+/** "4" -> 4, "four" stays text, so the same step can send valid and invalid hours. */
+const asHours = (text: string): number | string =>
+  Number.isFinite(Number(text)) ? Number(text) : text;
 
 Given('an NGO {string} ran an opportunity {word}', async function (name: string, when: string) {
   ngo = await signUp(app, 'NGO', name);
@@ -57,14 +64,31 @@ Given('{string} has {float} confirmed hours that day', function (student: string
 });
 
 When('the NGO views its volunteers', async function () {
-  const response = await request(app)
-    .get('/api/opportunities/10/volunteers')
-    .set(bearer(ngo.token));
-  assert.equal(response.status, 200);
-  volunteers = response.body as Volunteer[];
+  response = await request(app).get('/api/opportunities/10/volunteers').set(bearer(ngo.token));
 });
 
+const confirm = (student: string, amount: string, day: string) =>
+  request(app)
+    .post(`/api/applications/${applications.get(student)}/hours`)
+    .set(bearer(ngo.token))
+    .send({ date: day, hours: asHours(amount) });
+
+When(
+  'the NGO confirms {string} hours for {string}',
+  async function (amount: string, student: string) {
+    response = await confirm(student, amount, '2026-12-05');
+  },
+);
+
+When(
+  'the NGO confirms {string} hours for {string} on {string}',
+  async function (amount: string, student: string, day: string) {
+    response = await confirm(student, amount, day);
+  },
+);
+
 Then('the volunteer list contains only {string}', function (student: string) {
+  const volunteers = response.body as unknown as { studentName: string }[];
   assert.deepEqual(
     volunteers.map((v) => v.studentName),
     [student],
@@ -74,7 +98,21 @@ Then('the volunteer list contains only {string}', function (student: string) {
 Then(
   '{string} shows {int} confirmed hours and {int} hours remaining',
   function (student: string, confirmed: number, remaining: number) {
+    const volunteers = response.body as unknown as {
+      studentName: string;
+      confirmedHours: number;
+      remainingHours: number;
+    }[];
     const row = volunteers.find((v) => v.studentName === student);
     assert.deepEqual([row?.confirmedHours, row?.remainingHours], [confirmed, remaining]);
   },
 );
+
+Then('the NGO sees {string}', function (expected: string) {
+  if (expected === 'Hours confirmed') {
+    assert.equal(response.status, 201);
+  } else {
+    assert.notEqual(response.status, 201);
+    assert.equal(response.body.message ?? response.body.issues?.[0]?.message, expected);
+  }
+});

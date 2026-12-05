@@ -1,5 +1,12 @@
 import type { ErrorRequestHandler } from 'express';
-import { AuthenticationError, ConflictError, NotFoundError, RuleViolationError, ForbiddenError, ValidationError } from '../errors';
+import {
+  AuthenticationError,
+  ConflictError,
+  NotFoundError,
+  RuleViolationError,
+  ForbiddenError,
+  ValidationError,
+} from '../errors';
 
 /** Register LAST in app.ts. Routes just call `next(error)`. */
 // Express recognises error handlers by their 4 parameters, so `_next` must stay.
