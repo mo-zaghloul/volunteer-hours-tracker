@@ -238,3 +238,54 @@ describe('POST /api/applications/:applicationId/hours impossible confirmations (
     expect(hours.entries).toHaveLength(0);
   });
 });
+
+describe('VHT-18: only the owning NGO can confirm', () => {
+  const setup = async () => {
+    const { app, hours } = buildHoursApp();
+    const owner = await signUp(app, 'NGO', 'Green Cairo');
+    const other = await signUp(app, 'NGO', 'Helping Hands');
+    const student = await signUp(app, 'STUDENT', 'Sara Ali');
+    addApplication(hours, {
+      id: 100,
+      studentId: student.id,
+      opportunityId: 10,
+      ngoId: owner.id,
+      date: YESTERDAY,
+    });
+    const confirm = (token?: string) => {
+      const req = request(app).post('/api/applications/100/hours');
+      return (token ? req.set(bearer(token)) : req).send({ date: '2026-12-05', hours: 4 });
+    };
+    return { app, hours, owner, other, student, confirm };
+  };
+
+  it("NGO B calling confirm for NGO A's opportunity gets 403 and nothing is saved", async () => {
+    const { hours, other, confirm } = await setup();
+    const res = await confirm(other.token);
+    expect(res.status).toBe(403);
+    expect(res.body.error).toBe('FORBIDDEN');
+    expect(hours.entries).toHaveLength(0);
+  });
+
+  it('a student token gets 403 and nothing is saved', async () => {
+    const { hours, student, confirm } = await setup();
+    expect((await confirm(student.token)).status).toBe(403);
+    expect(hours.entries).toHaveLength(0);
+  });
+
+  it('no token gets 401', async () => {
+    expect((await (await setup()).confirm()).status).toBe(401);
+  });
+
+  it('the owning NGO A can still confirm', async () => {
+    const { hours, owner, confirm } = await setup();
+    expect((await confirm(owner.token)).status).toBe(201);
+    expect(hours.entries).toHaveLength(1);
+  });
+
+  it("NGO B cannot list NGO A's volunteers either", async () => {
+    const { app, other } = await setup();
+    const res = await request(app).get('/api/opportunities/10/volunteers').set(bearer(other.token));
+    expect(res.status).toBe(403);
+  });
+});

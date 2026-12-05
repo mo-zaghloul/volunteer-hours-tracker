@@ -49,3 +49,11 @@ export class RuleViolationError extends Error {
     this.name = 'RuleViolationError';
   }
 }
+
+/** Logged in with the right role, but the thing belongs to someone else (HTTP 403). */
+export class ForbiddenError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ForbiddenError';
+  }
+}
