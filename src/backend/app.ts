@@ -59,7 +59,14 @@ export function createApp(deps: AppDependencies = {}) {
   const leaderboards = new LeaderboardService(
     deps.leaderboardRepository ?? lazy(() => new PrismaLeaderboardRepository(getPrisma())),
   );
-  app.use('/api', createLeaderboardRouter(leaderboards, auth.requireRole('STUDENT')));
+  app.use(
+    '/api',
+    createLeaderboardRouter(
+      leaderboards,
+      auth.requireRole('STUDENT'),
+      auth.requireRole('STUDENT', 'COORDINATOR'),
+    ),
+  );
   // Feature routers (opportunities, applications, ...) are registered here, before the error handler.
 
   app.use(errorHandler);
