@@ -10,6 +10,11 @@ let app: StretchApp;
 let certificates: InMemoryCertificateRepository;
 let student: { token: string; id: number };
 let certificate: CertificateDto;
+let issuedCode: string;
+let checked: {
+  status: number;
+  body: { studentName?: string; totalHours?: number; message?: string };
+};
 
 Before({ tags: '@certificate' }, function () {
   ({ app, certificates } = buildStretchApp());
@@ -52,4 +57,32 @@ Given('today is {string} in Cairo', function (day: string) {
 
 Then('the certificate is issued on {string}', function (day: string) {
   assert.equal(certificate.issuedOn, day);
+});
+
+Given('the student issues a certificate', async function () {
+  const res = await request(app).post('/api/me/certificates').set(bearer(student.token));
+  assert.equal(res.status, 201);
+  issuedCode = res.body.code;
+});
+
+When('an employer checks the certificate code without signing in', async function () {
+  checked = await request(app).get(`/api/certificates/${issuedCode}`);
+});
+
+When('an employer checks the code {string} without signing in', async function (code: string) {
+  checked = await request(app).get(`/api/certificates/${code}`);
+});
+
+Then(
+  'the employer sees {string} with {float} verified hours',
+  function (name: string, hours: number) {
+    assert.equal(checked.status, 200);
+    assert.equal(checked.body.studentName, name);
+    assert.equal(checked.body.totalHours, hours);
+  },
+);
+
+Then('the employer sees {string}', function (message: string) {
+  assert.equal(checked.status, 404);
+  assert.equal(checked.body.message, message);
 });
