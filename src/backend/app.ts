@@ -9,14 +9,18 @@ import type { CertificateRepository } from './repositories/certificateRepository
 import { lazyHoursRepository } from './repositories/hoursRepository';
 import type { HoursRepository } from './repositories/hoursRepository';
 import { lazy } from './repositories/lazy';
+import { PrismaLeaderboardRepository } from './repositories/leaderboardRepository';
+import type { LeaderboardRepository } from './repositories/leaderboardRepository';
 import { PrismaUserRepository } from './repositories/userRepository';
 import type { UserRepository } from './repositories/userRepository';
 import { healthRouter } from './routes/health';
 import { createAuthRouter } from './routes/auth';
 import { createCertificateRouter } from './routes/certificate';
+import { createLeaderboardRouter } from './routes/leaderboard';
 import { createHoursRouter } from './routes/hours';
 import { CertificateService } from './services/certificateService';
 import { HoursService } from './services/hoursService';
+import { LeaderboardService } from './services/leaderboardService';
 import { AuthService } from './services/authService';
 
 /** Tests pass fakes here; production uses the defaults. */
@@ -24,6 +28,7 @@ export interface AppDependencies {
   userRepository?: UserRepository;
   hoursRepository?: HoursRepository;
   certificateRepository?: CertificateRepository;
+  leaderboardRepository?: LeaderboardRepository;
   jwtSecret?: string;
   /** Injected clock for time-based rules (repo guide). */
   now?: () => Date;
@@ -51,6 +56,10 @@ export function createApp(deps: AppDependencies = {}) {
     deps.now,
   );
   app.use('/api', createCertificateRouter(certificates, auth.requireRole('STUDENT')));
+  const leaderboards = new LeaderboardService(
+    deps.leaderboardRepository ?? lazy(() => new PrismaLeaderboardRepository(getPrisma())),
+  );
+  app.use('/api', createLeaderboardRouter(leaderboards, auth.requireRole('STUDENT')));
   // Feature routers (opportunities, applications, ...) are registered here, before the error handler.
 
   app.use(errorHandler);
