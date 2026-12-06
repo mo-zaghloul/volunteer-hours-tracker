@@ -14,4 +14,9 @@ export interface FacultyLeaderboardDto {
   /** null when the student registered without a faculty. */
   faculty: string | null;
   rows: LeaderboardRowDto[];
+  /**
+   * LEAD-2: the viewer's own standing. `inTopTen` true means their row is in `rows` (highlight it);
+   * false means show "Your rank: 14, 6 hours" under the table. null means no verified hours yet.
+   */
+  me: { rank: number; hours: number; inTopTen: boolean } | null;
 }
