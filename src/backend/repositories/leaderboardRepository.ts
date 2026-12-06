@@ -11,6 +11,7 @@ export interface LeaderboardStudent {
 export interface LeaderboardRepository {
   findStudentFaculty(studentId: number): Promise<string | null>;
   findFacultyStudents(faculty: string): Promise<LeaderboardStudent[]>;
+  setLeaderboardOptOut(studentId: number, optOut: boolean): Promise<void>;
 }
 
 export class PrismaLeaderboardRepository implements LeaderboardRepository {
@@ -38,5 +39,12 @@ export class PrismaLeaderboardRepository implements LeaderboardRepository {
       ...student,
       entries: applications.flatMap((application) => application.hours),
     }));
+  }
+
+  async setLeaderboardOptOut(studentId: number, optOut: boolean): Promise<void> {
+    await this.prisma.user.update({
+      where: { id: studentId },
+      data: { leaderboardOptOut: optOut },
+    });
   }
 }

@@ -19,4 +19,11 @@ export interface FacultyLeaderboardDto {
    * false means show "Your rank: 14, 6 hours" under the table. null means no verified hours yet.
    */
   me: { rank: number; hours: number; inTopTen: boolean } | null;
+  /** LEAD-3: true when the viewer opted out: show "You are hidden" with a way to opt back in. */
+  hidden: boolean;
+}
+
+/** PUT /api/me/leaderboard-opt-out (LEAD-3). */
+export interface LeaderboardOptOutDto {
+  optOut: boolean;
 }
