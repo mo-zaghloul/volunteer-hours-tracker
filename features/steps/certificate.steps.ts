@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import request from 'supertest';
 import type { CertificateDto } from '@vht/shared';
 import type { InMemoryCertificateRepository } from '../../tests/helpers/inMemoryCertificateRepository';
-import { addHours, bearer, buildStretchApp, signUp } from '../../tests/helpers/stretchTestApp';
+import { addHours, bearer, buildStretchApp, NOW, signUp } from '../../tests/helpers/stretchTestApp';
 import type { StretchApp } from '../../tests/helpers/stretchTestApp';
 
 let app: StretchApp;
@@ -43,4 +43,13 @@ Then('the certificate shows a total of {float} hours', function (total: number) 
 
 Then('the certificate lists {int} activities', function (count: number) {
   assert.equal(certificate.activities.length, count);
+});
+
+Given('today is {string} in Cairo', function (day: string) {
+  // The stretch test app runs on a fixed clock; this step documents (and checks) that day.
+  assert.equal(NOW.toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }), day);
+});
+
+Then('the certificate is issued on {string}', function (day: string) {
+  assert.equal(certificate.issuedOn, day);
 });

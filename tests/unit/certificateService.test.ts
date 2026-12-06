@@ -3,7 +3,7 @@ import { NotFoundError } from '../../src/backend/errors';
 import { CertificateService } from '../../src/backend/services/certificateService';
 import { InMemoryCertificateRepository } from '../helpers/inMemoryCertificateRepository';
 import { InMemoryUserRepository } from '../helpers/inMemoryUserRepository';
-import { addHours } from '../helpers/stretchTestApp';
+import { addHours, NOW } from '../helpers/stretchTestApp';
 
 describe('CertificateService.getMyCertificate (CERT-1)', () => {
   let repo: InMemoryCertificateRepository;
@@ -20,7 +20,7 @@ describe('CertificateService.getMyCertificate (CERT-1)', () => {
       faculty: 'Engineering',
     });
     repo = new InMemoryCertificateRepository(users);
-    service = new CertificateService(repo);
+    service = new CertificateService(repo, () => NOW);
   });
 
   it('lists the student details, the total and every activity with its confirmed hours', async () => {
@@ -90,6 +90,15 @@ describe('CertificateService.getMyCertificate (CERT-1)', () => {
       totalHours: 0,
       activities: [],
     });
+  });
+
+  it('CERT-2: shows the day it is printed as the issue date (Cairo time)', async () => {
+    await expect(service.getMyCertificate(1)).resolves.toMatchObject({ issuedOn: '2026-12-06' });
+  });
+
+  it('CERT-2: uses the Cairo day just after midnight, not the UTC day', async () => {
+    const late = new CertificateService(repo, () => new Date('2026-12-06T22:30:00Z'));
+    await expect(late.getMyCertificate(1)).resolves.toMatchObject({ issuedOn: '2026-12-07' });
   });
 
   it('throws NotFoundError for an unknown student', async () => {

@@ -8,7 +8,11 @@ import { toCairoDay } from './dates';
 import { confirmedTotal } from './hoursRules';
 
 export class CertificateService {
-  constructor(private readonly repository: CertificateRepository) {}
+  constructor(
+    private readonly repository: CertificateRepository,
+    /** Injected clock (repo guide), so tests can fix the issue date. */
+    private readonly now: () => Date = () => new Date(),
+  ) {}
 
   /** CERT-1: the student's verified hours. Uses `confirmedTotal`, the same rule as the profile. */
   async getMyCertificate(studentId: number): Promise<CertificateDto> {
@@ -38,6 +42,7 @@ export class CertificateService {
       faculty: student.faculty,
       totalHours: confirmedTotal(entries),
       activities,
+      issuedOn: toCairoDay(this.now()),
     };
   }
 }

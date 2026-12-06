@@ -25,6 +25,8 @@ export interface AppDependencies {
   hoursRepository?: HoursRepository;
   certificateRepository?: CertificateRepository;
   jwtSecret?: string;
+  /** Injected clock for time-based rules (repo guide). */
+  now?: () => Date;
   bcryptRounds?: number;
 }
 
@@ -46,6 +48,7 @@ export function createApp(deps: AppDependencies = {}) {
   app.use('/api', createHoursRouter(hoursService, auth.requireRole('NGO')));
   const certificates = new CertificateService(
     deps.certificateRepository ?? lazy(() => new PrismaCertificateRepository(getPrisma())),
+    deps.now,
   );
   app.use('/api', createCertificateRouter(certificates, auth.requireRole('STUDENT')));
   // Feature routers (opportunities, applications, ...) are registered here, before the error handler.
