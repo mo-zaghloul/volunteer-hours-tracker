@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { createApp } from '../../src/backend/app';
 import { InMemoryCertificateRepository } from './inMemoryCertificateRepository';
+import { InMemoryLeaderboardRepository } from './inMemoryLeaderboardRepository';
 import { InMemoryUserRepository } from './inMemoryUserRepository';
 
 /** The fixed "now" of the stretch tests: 2026-12-06, 10:00 in Cairo. */
@@ -10,14 +11,16 @@ export const NOW = new Date('2026-12-06T08:00:00Z');
 export function buildStretchApp() {
   const users = new InMemoryUserRepository();
   const certificates = new InMemoryCertificateRepository(users);
+  const leaderboards = new InMemoryLeaderboardRepository(users, certificates);
   const app = createApp({
     userRepository: users,
     certificateRepository: certificates,
+    leaderboardRepository: leaderboards,
     jwtSecret: 'test-secret',
     bcryptRounds: 4,
     now: () => NOW,
   });
-  return { app, users, certificates };
+  return { app, users, certificates, leaderboards };
 }
 
 export type StretchApp = ReturnType<typeof buildStretchApp>['app'];
