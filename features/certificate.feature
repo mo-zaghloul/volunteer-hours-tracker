@@ -1,0 +1,20 @@
+@certificate
+Feature: Verified-hours certificate
+  As a student with verified hours
+  I want a certificate that summarises them
+  So that I have proof of my volunteering to show
+
+  Scenario: The certificate counts only confirmed hours (CERT-1)
+    Given a student "Sara Ali" of faculty "Engineering"
+    And the student has 6 confirmed hours at activity 10
+    And the student has 4 confirmed hours at activity 11
+    And the student has 6 pending hours at activity 12
+    When the student opens My certificate
+    Then the certificate shows a total of 10 hours
+    And the certificate lists 2 activities
+
+  Scenario: A student without verified hours gets no certificate yet (CERT-1)
+    Given a student "Sara Ali" of faculty "Engineering"
+    When the student opens My certificate
+    Then the certificate shows a total of 0 hours
+    And the certificate lists 0 activities
