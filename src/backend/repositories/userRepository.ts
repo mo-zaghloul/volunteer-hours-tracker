@@ -9,6 +9,8 @@ export interface UserRecord {
   passwordHash: string;
   name: string;
   role: Role;
+  universityId?: string | null;
+  faculty?: string | null;
 }
 
 export type NewUserRecord = Omit<UserRecord, 'id'>;
@@ -26,6 +28,8 @@ interface UserRow {
   passwordHash: string;
   name: string;
   role: string;
+  universityId?: string | null;
+  faculty?: string | null;
 }
 
 function toRecord(row: UserRow): UserRecord {

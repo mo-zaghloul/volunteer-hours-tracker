@@ -1,0 +1,1 @@
+- Stretch schema (VHT-9 spike): `User` gets optional `universityId` and `faculty` (set at registration, students only), `leaderboardOptOut`, `remindersEnabled`, `reminderLeadTimeHours`; `Opportunity` gets optional `location` and `cancelledAt`; a new `Certificate` model stores a snapshot for CERT-3. All additive, MVP code is unaffected.
