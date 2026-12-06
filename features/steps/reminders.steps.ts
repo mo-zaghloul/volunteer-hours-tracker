@@ -16,6 +16,7 @@ let app: StretchApp;
 let reminders: InMemoryReminderRepository;
 let me: { token: string; id: number };
 let shown: ReminderDto[];
+let saveResponse: { status: number; body: { issues?: { message: string }[] } };
 
 const startsIn = (hours: number) => new Date(NOW.getTime() + hours * 3_600_000).toISOString();
 
@@ -48,4 +49,23 @@ When('I open the app', async function () {
 
 Then('I see {int} reminders', function (count: number) {
   assert.equal(shown.length, count);
+});
+
+const saveLeadTime = (hours: number) =>
+  request(app)
+    .put('/api/me/reminder-settings')
+    .set(bearer(me.token))
+    .send({ enabled: true, leadTimeHours: hours });
+
+Given('I set my reminder lead time to {int} hours', async function (hours: number) {
+  assert.equal((await saveLeadTime(hours)).status, 200);
+});
+
+When('I try to set my reminder lead time to {int} hours', async function (hours: number) {
+  saveResponse = await saveLeadTime(hours);
+});
+
+Then('I see the settings error {string}', function (message: string) {
+  assert.equal(saveResponse.status, 400);
+  assert.equal(saveResponse.body.issues?.[0]?.message, message);
 });
