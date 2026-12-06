@@ -1,0 +1,39 @@
+.certificate table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.certificate th,
+.certificate td {
+  border-bottom: 1px solid var(--border);
+  padding: 0.4rem;
+  text-align: left;
+}
+
+/* CERT-2: print only the certificate, on A4, one sheet per page, rows never cut in half. */
+@media print {
+  @page {
+    size: A4;
+    margin: 18mm;
+  }
+  body * {
+    visibility: hidden;
+  }
+  .certificate,
+  .certificate * {
+    visibility: visible;
+  }
+  .certificate {
+    position: absolute;
+    inset: 0;
+    color: #000;
+  }
+  .no-print {
+    display: none;
+  }
+  .certificate-page + .certificate-page {
+    break-before: page;
+  }
+  .certificate tr {
+    break-inside: avoid;
+  }
+}
