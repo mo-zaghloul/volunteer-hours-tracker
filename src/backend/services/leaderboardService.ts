@@ -1,8 +1,12 @@
+import { z } from 'zod';
 import { LEADERBOARD_SIZE } from '@vht/shared';
-import type { FacultyLeaderboardDto } from '@vht/shared';
+import type { FacultyLeaderboardDto, LeaderboardOptOutDto } from '@vht/shared';
+import { ValidationError } from '../errors';
 import type { LeaderboardRepository } from '../repositories/leaderboardRepository';
 import { confirmedTotal } from './hoursRules';
 import { rankByHours } from './leaderboardRules';
+
+const optOutSchema = z.object({ optOut: z.boolean({ message: 'optOut must be true or false' }) });
 
 export class LeaderboardService {
   constructor(private readonly repository: LeaderboardRepository) {}
@@ -10,7 +14,7 @@ export class LeaderboardService {
   /** LEAD-1: the leaderboard of the signed-in student's own faculty. */
   async getMyFacultyLeaderboard(studentId: number): Promise<FacultyLeaderboardDto> {
     const faculty = await this.repository.findStudentFaculty(studentId);
-    if (!faculty) return { faculty: null, rows: [], me: null };
+    if (!faculty) return { faculty: null, rows: [], me: null, hidden: false };
     return this.buildLeaderboard(faculty, studentId);
   }
 
@@ -19,11 +23,15 @@ export class LeaderboardService {
     viewerId: number,
   ): Promise<FacultyLeaderboardDto> {
     const students = await this.repository.findFacultyStudents(faculty);
-    const totals = students.map((s) => ({
-      id: s.id,
-      name: s.name,
-      hours: confirmedTotal(s.entries),
-    }));
+    const hidden = students.some((s) => s.id === viewerId && s.leaderboardOptOut);
+    // LEAD-3: opted-out students are removed before ranking, so the others' ranks close the gap.
+    const totals = students
+      .filter((s) => !s.leaderboardOptOut)
+      .map((s) => ({
+        id: s.id,
+        name: s.name,
+        hours: confirmedTotal(s.entries),
+      }));
     const ranked = rankByHours(totals);
     const rows = ranked.slice(0, LEADERBOARD_SIZE).map(({ rank, item }) => ({
       rank,
@@ -40,6 +48,16 @@ export class LeaderboardService {
             hours: ranked[position].item.hours,
             inTopTen: position < LEADERBOARD_SIZE,
           };
-    return { faculty, rows, me };
+    return { faculty, rows, me, hidden };
+  }
+
+  /** LEAD-3: hide or show the student on their faculty leaderboard. */
+  async setOptOut(studentId: number, input: unknown): Promise<LeaderboardOptOutDto> {
+    const parsed = optOutSchema.safeParse(input);
+    if (!parsed.success) {
+      throw new ValidationError([{ field: 'optOut', message: 'optOut must be true or false' }]);
+    }
+    await this.repository.setLeaderboardOptOut(studentId, parsed.data.optOut);
+    return parsed.data;
   }
 }
