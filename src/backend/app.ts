@@ -4,13 +4,18 @@ import { getJwtSecret } from './config';
 import { getPrisma } from './db';
 import { createAuthGuards } from './middleware/auth';
 import { errorHandler } from './middleware/errorHandler';
+import { PrismaCertificateRepository } from './repositories/certificateRepository';
+import type { CertificateRepository } from './repositories/certificateRepository';
 import { lazyHoursRepository } from './repositories/hoursRepository';
 import type { HoursRepository } from './repositories/hoursRepository';
+import { lazy } from './repositories/lazy';
 import { PrismaUserRepository } from './repositories/userRepository';
 import type { UserRepository } from './repositories/userRepository';
 import { healthRouter } from './routes/health';
 import { createAuthRouter } from './routes/auth';
+import { createCertificateRouter } from './routes/certificate';
 import { createHoursRouter } from './routes/hours';
+import { CertificateService } from './services/certificateService';
 import { HoursService } from './services/hoursService';
 import { AuthService } from './services/authService';
 
@@ -18,6 +23,7 @@ import { AuthService } from './services/authService';
 export interface AppDependencies {
   userRepository?: UserRepository;
   hoursRepository?: HoursRepository;
+  certificateRepository?: CertificateRepository;
   jwtSecret?: string;
   bcryptRounds?: number;
 }
@@ -38,6 +44,10 @@ export function createApp(deps: AppDependencies = {}) {
   app.use('/api/auth', createAuthRouter(authService, auth.requireAuth));
   const hoursService = new HoursService(deps.hoursRepository ?? lazyHoursRepository(getPrisma));
   app.use('/api', createHoursRouter(hoursService, auth.requireRole('NGO')));
+  const certificates = new CertificateService(
+    deps.certificateRepository ?? lazy(() => new PrismaCertificateRepository(getPrisma())),
+  );
+  app.use('/api', createCertificateRouter(certificates, auth.requireRole('STUDENT')));
   // Feature routers (opportunities, applications, ...) are registered here, before the error handler.
 
   app.use(errorHandler);
