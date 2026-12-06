@@ -24,6 +24,9 @@ const registerSchema = z.object({
     .min(8, 'Password must be at least 8 characters')
     .max(72, 'Password must be at most 72 characters'),
   role: z.enum(ROLES, { message: 'Role must be STUDENT, NGO or COORDINATOR' }),
+  // Optional student details used by the stretch features (certificate, faculty leaderboard).
+  universityId: z.string().trim().min(1).max(30, 'University ID is too long').optional(),
+  faculty: z.string().trim().min(1).max(60, 'Faculty is too long').optional(),
 });
 
 const loginSchema = z.object({
@@ -77,13 +80,20 @@ export class AuthService {
   }
 
   async register(input: unknown): Promise<PublicUser> {
-    const { name, email, password, role } = parse(registerSchema, input);
+    const { name, email, password, role, universityId, faculty } = parse(registerSchema, input);
 
     if (await this.users.findByEmail(email)) {
       throw new ConflictError('Email already registered');
     }
     const passwordHash = await bcrypt.hash(password, this.bcryptRounds);
-    const user = await this.users.create({ name, email, passwordHash, role });
+    const user = await this.users.create({
+      name,
+      email,
+      passwordHash,
+      role,
+      // Only students have a university ID and faculty.
+      ...(role === 'STUDENT' ? { universityId, faculty } : {}),
+    });
     return toPublicUser(user);
   }
 
