@@ -20,3 +20,11 @@ Feature: Faculty leaderboard
     And I am a student of "Engineering" with 6 confirmed hours
     When I open the leaderboard
     Then I see the top 10 and "Your rank: 14, 6 hours"
+
+  Scenario: An opted-out student is hidden and the ranks close the gap (LEAD-3)
+    Given the faculty "Engineering" has students with confirmed hours 20, 10
+    And I am a student of "Engineering" with 15 confirmed hours
+    And I opt out of the leaderboard
+    When a student of "Engineering" opens the leaderboard
+    Then the ranks shown are 1, 2
+    And I am not on the leaderboard

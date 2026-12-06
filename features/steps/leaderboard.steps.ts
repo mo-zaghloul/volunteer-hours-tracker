@@ -62,3 +62,15 @@ Then('I see the top 10 and {string}', function (line: string) {
   assert.ok(leaderboard.me && !leaderboard.me.inTopTen);
   assert.equal(`Your rank: ${leaderboard.me.rank}, ${leaderboard.me.hours} hours`, line);
 });
+
+Given('I opt out of the leaderboard', async function () {
+  const res = await request(app)
+    .put('/api/me/leaderboard-opt-out')
+    .set(bearer(me.token))
+    .send({ optOut: true });
+  assert.equal(res.status, 200);
+});
+
+Then('I am not on the leaderboard', function () {
+  assert.ok(leaderboard.rows.every((r) => r.studentId !== me.id));
+});
