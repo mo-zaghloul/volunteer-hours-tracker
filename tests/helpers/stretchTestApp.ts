@@ -15,6 +15,7 @@ export function buildStretchApp() {
     certificateRepository: certificates,
     jwtSecret: 'test-secret',
     bcryptRounds: 4,
+    now: () => NOW,
   });
   return { app, users, certificates };
 }
