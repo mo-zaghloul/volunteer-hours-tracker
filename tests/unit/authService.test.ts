@@ -35,6 +35,16 @@ describe('AuthService', () => {
       expect(users.items[0]?.passwordHash).toMatch(/^\$2[aby]\$/);
     });
 
+    it('stores the optional university ID and faculty of a student (stretch)', async () => {
+      await auth.register({ ...validInput, universityId: ' 20210042 ', faculty: 'Engineering' });
+      expect(users.items[0]).toMatchObject({ universityId: '20210042', faculty: 'Engineering' });
+    });
+
+    it('ignores university ID and faculty for an NGO', async () => {
+      await auth.register({ ...validInput, role: 'NGO', faculty: 'Engineering' });
+      expect(users.items[0]?.faculty).toBeUndefined();
+    });
+
     it('normalises the email (trim + lower case)', async () => {
       await auth.register({ ...validInput, email: '  Sara@Example.COM ' });
       expect(users.items[0]?.email).toBe('sara@example.com');
