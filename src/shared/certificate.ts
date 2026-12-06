@@ -29,3 +29,12 @@ export function splitIntoPages<T>(rows: readonly T[], perPage = CERTIFICATE_ROWS
   for (let i = 0; i < rows.length; i += perPage) pages.push(rows.slice(i, i + perPage));
   return pages;
 }
+
+/** CERT-3: what an issued certificate stores, and what anyone sees when they check its code. */
+export interface IssuedCertificateDto {
+  code: string;
+  studentName: string;
+  /** The verified total on the issue date: later hours do not change it. */
+  totalHours: number;
+  issuedOn: string; // YYYY-MM-DD (Cairo)
+}
