@@ -13,8 +13,15 @@ model User {
   passwordHash String
   name         String
   role         String        // STUDENT | NGO | COORDINATOR (validated with Zod)
+  // Stretch features (students only, all optional so MVP code is unaffected)
+  universityId          String?  // CERT-1 shows it on the certificate
+  faculty               String?  // LEAD-1 groups the leaderboard by it
+  leaderboardOptOut     Boolean  @default(false) // LEAD-3
+  remindersEnabled      Boolean  @default(true)  // REM-2
+  reminderLeadTimeHours Int      @default(24)    // REM-2
   opportunities Opportunity[]
   applications Application[]
+  certificates  Certificate[]
 }
 
 model Opportunity {
@@ -25,6 +32,8 @@ model Opportunity {
   description String
   date        DateTime
   places      Int
+  location    String?   // REM-1 shows it in the reminder
+  cancelledAt DateTime? // REM-1: no reminder for a cancelled activity
   applications Application[]
 }
 
@@ -46,4 +55,15 @@ model HoursRecord {
   date          DateTime
   hours         Float
   confirmedAt   DateTime?    // null = pending, set = confirmed by the NGO
+}
+
+/// CERT-3: a snapshot of a certificate when it was issued, so later hours do not change it.
+model Certificate {
+  id          Int      @id @default(autoincrement())
+  code        String   @unique
+  studentId   Int
+  student     User     @relation(fields: [studentId], references: [id])
+  studentName String
+  totalHours  Float
+  issuedAt    DateTime
 }
