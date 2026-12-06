@@ -14,3 +14,9 @@ Feature: Faculty leaderboard
       | 24, 16, 8     | 1, 2, 3    |
       | 24, 16, 16, 8 | 1, 2, 2, 4 |
       | 8, 8, 8       | 1, 1, 1    |
+
+  Scenario: A student outside the top 10 sees their own rank (LEAD-2)
+    Given the faculty "Engineering" has students with confirmed hours 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7
+    And I am a student of "Engineering" with 6 confirmed hours
+    When I open the leaderboard
+    Then I see the top 10 and "Your rank: 14, 6 hours"
