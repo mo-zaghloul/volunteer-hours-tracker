@@ -18,3 +18,10 @@ Feature: Verified-hours certificate
     When the student opens My certificate
     Then the certificate shows a total of 0 hours
     And the certificate lists 0 activities
+
+  Scenario: The printed certificate shows the day it was issued (CERT-2)
+    Given a student "Sara Ali" of faculty "Engineering"
+    And the student has 4 confirmed hours at activity 10
+    And today is "2026-12-06" in Cairo
+    When the student opens My certificate
+    Then the certificate is issued on "2026-12-06"
