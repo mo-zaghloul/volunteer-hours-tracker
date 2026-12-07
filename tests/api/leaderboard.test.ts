@@ -57,7 +57,7 @@ describe('GET /api/leaderboards/faculty (LEAD-1)', () => {
     const { app } = buildStretchApp();
     const me = await student(app, 'Aya');
     const res = await request(app).get('/api/leaderboards/faculty').set(bearer(me.token));
-    expect(res.body).toEqual({ faculty: 'Engineering', rows: [] });
+    expect(res.body).toEqual({ faculty: 'Engineering', rows: [], me: null });
   });
 
   it('refuses an NGO with 403', async () => {
@@ -66,5 +66,46 @@ describe('GET /api/leaderboards/faculty (LEAD-1)', () => {
     expect(
       (await request(app).get('/api/leaderboards/faculty').set(bearer(ngo.token))).status,
     ).toBe(403);
+  });
+});
+
+describe('Own rank on the leaderboard (LEAD-2)', () => {
+  async function facultyOf14(app: StretchApp, certificates: Parameters<typeof addHours>[0]) {
+    const students = [];
+    for (let i = 1; i <= 14; i++) {
+      const s = await student(app, `Student ${String(i).padStart(2, '0')}`);
+      addHours(certificates, { studentId: s.id, opportunityId: 1, hours: 20 - i }); // 19 ... 6
+      students.push(s);
+    }
+    return students;
+  }
+
+  it('shows my rank and hours separately when I am outside the top 10', async () => {
+    const { app, certificates } = buildStretchApp();
+    const students = await facultyOf14(app, certificates);
+
+    const res = await request(app).get('/api/leaderboards/faculty').set(bearer(students[13].token));
+
+    expect(res.body.rows).toHaveLength(10);
+    expect(res.body.me).toEqual({ rank: 14, hours: 6, inTopTen: false });
+  });
+
+  it('marks me as inside the top 10 so my row can be highlighted', async () => {
+    const { app, certificates } = buildStretchApp();
+    const students = await facultyOf14(app, certificates);
+
+    const res = await request(app).get('/api/leaderboards/faculty').set(bearer(students[2].token));
+
+    expect(res.body.me).toEqual({ rank: 3, hours: 17, inTopTen: true });
+  });
+
+  it('has no standing for me when I have no confirmed hours', async () => {
+    const { app, certificates } = buildStretchApp();
+    await facultyOf14(app, certificates);
+    const newcomer = await student(app, 'Newcomer');
+
+    const res = await request(app).get('/api/leaderboards/faculty').set(bearer(newcomer.token));
+
+    expect(res.body.me).toBeNull();
   });
 });
