@@ -20,11 +20,30 @@ export interface StudentHoursEntry {
   confirmedAt: Date | null;
 }
 
+/** CERT-3: a snapshot of a certificate at the moment it was issued. */
+export interface CertificateSnapshot {
+  code: string;
+  studentId: number;
+  studentName: string;
+  totalHours: number;
+  issuedAt: Date;
+}
+
 export interface CertificateRepository {
   findStudent(studentId: number): Promise<CertificateStudent | null>;
   /** Every entry of the student, pending and confirmed: the service applies the rule. */
   findHoursEntries(studentId: number): Promise<StudentHoursEntry[]>;
+  saveCertificate(snapshot: CertificateSnapshot): Promise<CertificateSnapshot>;
+  findCertificateByCode(code: string): Promise<CertificateSnapshot | null>;
 }
+
+const snapshotSelect = {
+  code: true,
+  studentId: true,
+  studentName: true,
+  totalHours: true,
+  issuedAt: true,
+} as const;
 
 export class PrismaCertificateRepository implements CertificateRepository {
   constructor(private readonly prisma: PrismaClient) {}
@@ -58,5 +77,13 @@ export class PrismaCertificateRepository implements CertificateRepository {
       hours,
       confirmedAt,
     }));
+  }
+
+  saveCertificate(snapshot: CertificateSnapshot): Promise<CertificateSnapshot> {
+    return this.prisma.certificate.create({ data: snapshot, select: snapshotSelect });
+  }
+
+  findCertificateByCode(code: string): Promise<CertificateSnapshot | null> {
+    return this.prisma.certificate.findUnique({ where: { code }, select: snapshotSelect });
   }
 }

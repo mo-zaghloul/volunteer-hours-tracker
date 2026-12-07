@@ -25,3 +25,15 @@ Feature: Verified-hours certificate
     And today is "2026-12-06" in Cairo
     When the student opens My certificate
     Then the certificate is issued on "2026-12-06"
+
+  Scenario: An old certificate code still shows the hours on its issue date (CERT-3)
+    Given a student "Sara Ali" of faculty "Engineering"
+    And the student has 6 confirmed hours at activity 10
+    And the student issues a certificate
+    And the student has 8 confirmed hours at activity 11
+    When an employer checks the certificate code without signing in
+    Then the employer sees "Sara Ali" with 6 verified hours
+
+  Scenario: An unknown certificate code is not found (CERT-3)
+    When an employer checks the code "VHT-NOPE-NOPE" without signing in
+    Then the employer sees "Certificate not found"
