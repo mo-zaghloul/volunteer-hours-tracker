@@ -13,5 +13,9 @@ export function createLeaderboardRouter(
     res.json(await service.getMyFacultyLeaderboard((req as AuthedRequest).user!.id));
   });
 
+  router.put('/me/leaderboard-opt-out', requireStudent, async (req, res) => {
+    res.json(await service.setOptOut((req as AuthedRequest).user!.id, req.body));
+  });
+
   return router;
 }

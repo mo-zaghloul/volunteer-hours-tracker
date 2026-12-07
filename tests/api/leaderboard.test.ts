@@ -57,7 +57,7 @@ describe('GET /api/leaderboards/faculty (LEAD-1)', () => {
     const { app } = buildStretchApp();
     const me = await student(app, 'Aya');
     const res = await request(app).get('/api/leaderboards/faculty').set(bearer(me.token));
-    expect(res.body).toEqual({ faculty: 'Engineering', rows: [], me: null });
+    expect(res.body).toEqual({ faculty: 'Engineering', rows: [], me: null, hidden: false });
   });
 
   it('refuses an NGO with 403', async () => {
@@ -107,5 +107,61 @@ describe('Own rank on the leaderboard (LEAD-2)', () => {
     const res = await request(app).get('/api/leaderboards/faculty').set(bearer(newcomer.token));
 
     expect(res.body.me).toBeNull();
+  });
+});
+
+describe('Opting out of the leaderboard (LEAD-3)', () => {
+  async function threeStudents(app: StretchApp, certificates: Parameters<typeof addHours>[0]) {
+    const aya = await student(app, 'Aya');
+    const badr = await student(app, 'Badr');
+    const calla = await student(app, 'Calla');
+    addHours(certificates, { studentId: aya.id, opportunityId: 1, hours: 20 });
+    addHours(certificates, { studentId: badr.id, opportunityId: 1, hours: 10 });
+    addHours(certificates, { studentId: calla.id, opportunityId: 1, hours: 5 });
+    return { aya, badr, calla };
+  }
+  const optOut = (app: StretchApp, token: string, value: unknown) =>
+    request(app).put('/api/me/leaderboard-opt-out').set(bearer(token)).send({ optOut: value });
+
+  it('hides an opted-out student and recomputes the others ranks', async () => {
+    const { app, certificates } = buildStretchApp();
+    const { aya, calla } = await threeStudents(app, certificates);
+
+    expect((await optOut(app, aya.token, true)).status).toBe(200);
+    const res = await request(app).get('/api/leaderboards/faculty').set(bearer(calla.token));
+
+    expect(
+      res.body.rows.map((r: { studentName: string; rank: number }) => [r.studentName, r.rank]),
+    ).toEqual([
+      ['Badr', 1],
+      ['Calla', 2],
+    ]);
+  });
+
+  it('tells the opted-out student they are hidden', async () => {
+    const { app, certificates } = buildStretchApp();
+    const { aya } = await threeStudents(app, certificates);
+    await optOut(app, aya.token, true);
+
+    const res = await request(app).get('/api/leaderboards/faculty').set(bearer(aya.token));
+
+    expect(res.body).toMatchObject({ hidden: true, me: null });
+  });
+
+  it('shows the student again with the right rank after opting back in', async () => {
+    const { app, certificates } = buildStretchApp();
+    const { aya } = await threeStudents(app, certificates);
+    await optOut(app, aya.token, true);
+    await optOut(app, aya.token, false);
+
+    const res = await request(app).get('/api/leaderboards/faculty').set(bearer(aya.token));
+
+    expect(res.body).toMatchObject({ hidden: false, me: { rank: 1, hours: 20 } });
+  });
+
+  it('rejects a value that is not true or false with 400', async () => {
+    const { app, certificates } = buildStretchApp();
+    const { aya } = await threeStudents(app, certificates);
+    expect((await optOut(app, aya.token, 'yes')).status).toBe(400);
   });
 });

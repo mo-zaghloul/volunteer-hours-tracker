@@ -28,4 +28,9 @@ export class InMemoryLeaderboardRepository implements LeaderboardRepository {
         entries: this.hours.entries.filter((e) => e.studentId === u.id),
       }));
   }
+
+  async setLeaderboardOptOut(studentId: number, optOut: boolean): Promise<void> {
+    if (optOut) this.optedOut.add(studentId);
+    else this.optedOut.delete(studentId);
+  }
 }
