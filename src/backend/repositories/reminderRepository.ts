@@ -1,4 +1,5 @@
 import type { PrismaClient } from '@prisma/client';
+import type { ReminderSettingsDto } from '@vht/shared';
 
 export interface UpcomingActivity {
   opportunityId: number;
@@ -12,6 +13,9 @@ export interface UpcomingActivity {
 export interface ReminderRepository {
   /** Activities the student was ACCEPTED for (pending and rejected applications are left out). */
   findAcceptedActivities(studentId: number): Promise<UpcomingActivity[]>;
+  /** REM-2: the database defaults are on and 24 hours, so a new student needs no row changes. */
+  findReminderSettings(studentId: number): Promise<ReminderSettingsDto | null>;
+  updateReminderSettings(studentId: number, settings: ReminderSettingsDto): Promise<void>;
 }
 
 export class PrismaReminderRepository implements ReminderRepository {
@@ -33,5 +37,20 @@ export class PrismaReminderRepository implements ReminderRepository {
       location: o.location,
       cancelledAt: o.cancelledAt,
     }));
+  }
+
+  async findReminderSettings(studentId: number): Promise<ReminderSettingsDto | null> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: studentId },
+      select: { remindersEnabled: true, reminderLeadTimeHours: true },
+    });
+    return user && { enabled: user.remindersEnabled, leadTimeHours: user.reminderLeadTimeHours };
+  }
+
+  async updateReminderSettings(studentId: number, settings: ReminderSettingsDto): Promise<void> {
+    await this.prisma.user.update({
+      where: { id: studentId },
+      data: { remindersEnabled: settings.enabled, reminderLeadTimeHours: settings.leadTimeHours },
+    });
   }
 }

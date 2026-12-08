@@ -20,3 +20,18 @@ Feature: Activity reminders
     Given my application for an activity that starts in 2 hours is "APPLIED"
     When I open the app
     Then I see 0 reminders
+
+  Scenario Outline: The student chooses how early reminders show (REM-2)
+    Given I set my reminder lead time to 2 hours
+    And I am accepted for an activity that starts in <hours> hours
+    When I open the app
+    Then I see <count> reminders
+
+    Examples:
+      | hours | count |
+      | 5     | 0     |
+      | 1.98  | 1     |
+
+  Scenario: A lead time outside the range is refused (REM-2)
+    When I try to set my reminder lead time to 100 hours
+    Then I see the settings error "Choose between 1 and 72 hours"
