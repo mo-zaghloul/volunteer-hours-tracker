@@ -1,1 +1,3 @@
 - Stretch schema (VHT-9 spike): `User` gets optional `universityId` and `faculty` (set at registration, students only), `leaderboardOptOut`, `remindersEnabled`, `reminderLeadTimeHours`; `Opportunity` gets optional `location` and `cancelledAt`; a new `Certificate` model stores a snapshot for CERT-3. All additive, MVP code is unaffected.
+- MVP 2: an opportunity is full when ACCEPTED applications >= places; pending applications do not take a place.
+- MVP 2: the application routes get their role guards injected (requireStudent, requireNgo) like the hours router.
