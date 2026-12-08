@@ -49,3 +49,11 @@ Feature: Confirm volunteer hours
       | yesterday | REJECTED | 2026-12-05 | Hours can only be confirmed for accepted volunteers |
       | yesterday | ACCEPTED | 2026-12-04 | Hours can only be confirmed for the date of the opportunity |
       | yesterday | ACCEPTED | 2026-12-05 | Hours confirmed                                  |
+
+  Scenario: Only the NGO that ran the activity can confirm hours (VHT-18)
+    Given an NGO "Green Cairo" ran an opportunity yesterday
+    And "Sara Ali" applied with status "ACCEPTED"
+    And another NGO "Helping Hands"
+    When "Helping Hands" confirms "4" hours for "Sara Ali"
+    Then the NGO sees "You can only manage the opportunities of your own NGO"
+    And no hours are saved

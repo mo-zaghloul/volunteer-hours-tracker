@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { HoursRecordDto, VolunteerDto } from '@vht/shared';
-import { NotFoundError, RuleViolationError, ValidationError } from '../errors';
+import { ForbiddenError, NotFoundError, RuleViolationError, ValidationError } from '../errors';
 import type { HoursRepository } from '../repositories/hoursRepository';
 import { checkConfirmation, confirmedTotal, remainingAllowance, toDay } from './hoursRules';
 
@@ -28,6 +28,13 @@ function parseConfirmHours(body: unknown): ConfirmHoursInput {
   return result.data;
 }
 
+/** VHT-18: only the NGO that runs the activity may see its volunteers or confirm hours. */
+function assertOwner(ngoId: number, ownerId: number): void {
+  if (ngoId !== ownerId) {
+    throw new ForbiddenError('You can only manage the opportunities of your own NGO');
+  }
+}
+
 export class HoursService {
   /** `now` is the injected clock: tests pass a fixed time. */
   constructor(
@@ -36,9 +43,10 @@ export class HoursService {
   ) {}
 
   /** VHT-13: the accepted volunteers of an opportunity, with the hours already confirmed. */
-  async listVolunteers(opportunityId: number): Promise<VolunteerDto[]> {
+  async listVolunteers(ngoId: number, opportunityId: number): Promise<VolunteerDto[]> {
     const opportunity = await this.repository.findOpportunity(opportunityId);
     if (!opportunity) throw new NotFoundError('Opportunity not found');
+    assertOwner(ngoId, opportunity.ngoId);
 
     const applications = await this.repository.findAcceptedApplications(opportunity.id);
     return Promise.all(
@@ -56,10 +64,12 @@ export class HoursService {
   }
 
   /** VHT-14a: the NGO confirms the hours a volunteer worked; the entry is saved as confirmed. */
-  async confirmHours(applicationId: number, body: unknown): Promise<HoursRecordDto> {
-    const input = parseConfirmHours(body);
+  async confirmHours(ngoId: number, applicationId: number, body: unknown): Promise<HoursRecordDto> {
     const application = await this.repository.findApplication(applicationId);
     if (!application) throw new NotFoundError('Application not found');
+    // VHT-18: ownership comes before validation and every rule, so another NGO learns nothing.
+    assertOwner(ngoId, application.opportunity.ngoId);
+    const input = parseConfirmHours(body);
 
     // Entries of the same day add up; pending entries do not count.
     const entries = await this.repository.findEntries(application.id);
