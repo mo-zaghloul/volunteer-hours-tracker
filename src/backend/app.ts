@@ -26,6 +26,11 @@ import { createPrismaProfileRepository } from './repositories/profileRepository'
 import type { ProfileRepository } from './repositories/profileRepository';
 import { createProfileService } from './services/profileService';
 import { createProfileRouter } from './routes/profile';
+import { createOpportunitiesRouter } from './routes/opportunities';
+import { OpportunityService } from './services/opportunityService';
+import { PrismaOpportunityRepository } from './repositories/opportunityRepository';
+import { prisma } from './db';
+import { requireRole } from './middleware/auth'; // from the auth stories (VHT-4/5/6)
 
 /** Tests pass fakes here; production uses the defaults. */
 export interface AppDependencies {
@@ -84,5 +89,12 @@ export function createApp(deps: AppDependencies = {}) {
   // Feature routers (opportunities, applications, ...) are registered here, before the error handler.
 
   app.use(errorHandler);
+  app.use(
+    '/api/opportunities',
+    createOpportunitiesRouter(
+    new OpportunityService(new PrismaOpportunityRepository(prisma)),
+    requireRole('NGO'),
+  ),
+);
   return app;
 }
