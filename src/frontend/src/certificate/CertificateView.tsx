@@ -1,5 +1,7 @@
 import { splitIntoPages } from '@vht/shared';
 import type { CertificateDto } from '@vht/shared';
+import { formatDate } from '../lib/format';
+import { Stamp } from '../ui/HistoryTable';
 import './certificate.css';
 
 /**
@@ -21,16 +23,20 @@ export function CertificateView({ certificate }: { certificate: CertificateDto }
         {pages.map((rows, index) => (
           <div className="certificate-page" key={index}>
             {index === 0 && (
-              <header>
-                <h1>Certificate of Volunteering</h1>
-                <p>
-                  {certificate.studentName}
-                  {certificate.universityId && ` · ID ${certificate.universityId}`}
-                  {certificate.faculty && ` · ${certificate.faculty}`}
-                </p>
-                <p className="certificate-total">
-                  Verified hours: <strong>{certificate.totalHours}</strong>
-                </p>
+              <header className="certificate-head">
+                <div>
+                  <p className="certificate-kicker">Certificate of volunteering</p>
+                  <h1>{certificate.studentName}</h1>
+                  <p>
+                    {[
+                      certificate.universityId && `University ID ${certificate.universityId}`,
+                      certificate.faculty && `Faculty of ${certificate.faculty}`,
+                    ]
+                      .filter(Boolean)
+                      .join(', ')}
+                  </p>
+                </div>
+                <Stamp hours={certificate.totalHours} />
               </header>
             )}
             <table>
@@ -39,7 +45,7 @@ export function CertificateView({ certificate }: { certificate: CertificateDto }
                   <th>Activity</th>
                   <th>Organisation</th>
                   <th>Date</th>
-                  <th>Hours</th>
+                  <th className="num">Hours</th>
                 </tr>
               </thead>
               <tbody>
@@ -47,13 +53,18 @@ export function CertificateView({ certificate }: { certificate: CertificateDto }
                   <tr key={a.opportunityId}>
                     <td>{a.title}</td>
                     <td>{a.organisation}</td>
-                    <td>{a.date}</td>
-                    <td>{a.hours}</td>
+                    <td>{formatDate(a.date)}</td>
+                    <td className="num">{a.hours}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            {index === pages.length - 1 && <footer>Issued on {certificate.issuedOn}</footer>}
+            {index === pages.length - 1 && (
+              <footer>
+                Issued {formatDate(certificate.issuedOn)}. Only hours confirmed by the organisation
+                are listed.
+              </footer>
+            )}
           </div>
         ))}
       </section>
