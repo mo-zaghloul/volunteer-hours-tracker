@@ -22,6 +22,10 @@ import { CertificateService } from './services/certificateService';
 import { HoursService } from './services/hoursService';
 import { LeaderboardService } from './services/leaderboardService';
 import { AuthService } from './services/authService';
+import { createPrismaProfileRepository } from './repositories/profileRepository';
+import type { ProfileRepository } from './repositories/profileRepository';
+import { createProfileService } from './services/profileService';
+import { createProfileRouter } from './routes/profile';
 
 /** Tests pass fakes here; production uses the defaults. */
 export interface AppDependencies {
@@ -29,6 +33,7 @@ export interface AppDependencies {
   hoursRepository?: HoursRepository;
   certificateRepository?: CertificateRepository;
   leaderboardRepository?: LeaderboardRepository;
+  profileRepository?: ProfileRepository;
   jwtSecret?: string;
   /** Injected clock for time-based rules (repo guide). */
   now?: () => Date;
@@ -70,6 +75,12 @@ export function createApp(deps: AppDependencies = {}) {
       auth.requireRole('STUDENT', 'COORDINATOR'),
     ),
   );
+
+  const profileService = createProfileService(
+    deps.profileRepository ?? createPrismaProfileRepository(getPrisma()),
+  );
+  app.use('/api', createProfileRouter(profileService, auth.requireRole));
+
   // Feature routers (opportunities, applications, ...) are registered here, before the error handler.
 
   app.use(errorHandler);
