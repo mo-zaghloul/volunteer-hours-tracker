@@ -1,8 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import {
-  OpportunityService,
-  ValidationError,
-} from '../../src/backend/services/opportunityService';
+import { ValidationError } from '../../src/backend/services/opportunityService';
+import { OpportunityService } from '../../src/backend/services/opportunityService';
 import { InMemoryOpportunityRepository } from '../helpers/inMemoryOpportunityRepository';
 
 const validInput = {
@@ -61,7 +59,8 @@ describe('OpportunityService.create', () => {
     it('rejects a whitespace-only title', () =>
       rejects({ ...validInput, title: '   ' }, 'Title is required'));
     it('rejects a missing title', () => {
-      const { title: _title, ...withoutTitle } = validInput;
+      const withoutTitle: Partial<typeof validInput> = { ...validInput };
+      delete withoutTitle.title;
       return rejects(withoutTitle, 'Title is required');
     });
     it('rejects a missing description', () =>
@@ -76,7 +75,8 @@ describe('OpportunityService.create', () => {
       rejects({ ...validInput, places: 'ten' }, 'Places must be a whole number'));
     it('rejects an invalid date', () =>
       rejects({ ...validInput, date: 'not-a-date' }, 'Date must be a valid date'));
-    it('rejects a missing body', () => rejects(undefined, 'Invalid input: expected object, received undefined'));
+    it('rejects a missing body', () =>
+      rejects(undefined, 'Invalid input: expected object, received undefined'));
   });
 });
 

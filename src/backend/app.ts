@@ -86,13 +86,13 @@ export function createApp(deps: AppDependencies = {}) {
   app.use(
     '/api/opportunities',
     createOpportunitiesRouter(
-    new OpportunityService(new PrismaOpportunityRepository(getPrisma())),
-    auth.requireRole('NGO'),
-  ),
+      new OpportunityService(new PrismaOpportunityRepository(getPrisma())),
+      auth.requireRole('NGO'),
+    ),
   );
 
   // Feature routers (opportunities, applications, ...) are registered here, before the error handler.
-  
+
   app.use(errorHandler);
   return app;
 }

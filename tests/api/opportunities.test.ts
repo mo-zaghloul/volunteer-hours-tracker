@@ -27,7 +27,10 @@ const denyAll: RequestHandler = (_req, res) => {
 function buildApp(guard: RequestHandler, repository = new InMemoryOpportunityRepository()) {
   const app = express();
   app.use(express.json());
-  app.use('/api/opportunities', createOpportunitiesRouter(new OpportunityService(repository), guard));
+  app.use(
+    '/api/opportunities',
+    createOpportunitiesRouter(new OpportunityService(repository), guard),
+  );
   return { app, repository };
 }
 
@@ -83,7 +86,9 @@ describe('GET /api/opportunities/mine', () => {
     const ngo7 = buildApp(asNgo(7), repository).app;
     const ngo8 = buildApp(asNgo(8), repository).app;
     await request(ngo7).post('/api/opportunities').send(validBody);
-    await request(ngo8).post('/api/opportunities').send({ ...validBody, title: 'Food drive' });
+    await request(ngo8)
+      .post('/api/opportunities')
+      .send({ ...validBody, title: 'Food drive' });
 
     const res = await request(ngo7).get('/api/opportunities/mine');
 
