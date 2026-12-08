@@ -28,3 +28,9 @@ Feature: Faculty leaderboard
     When a student of "Engineering" opens the leaderboard
     Then the ranks shown are 1, 2
     And I am not on the leaderboard
+
+  Scenario: A coordinator views any faculty, a student only their own (LEAD-4)
+    Given the faculty "Business" has students with confirmed hours 9, 4
+    When a coordinator opens the leaderboard of "Business"
+    Then the ranks shown are 1, 2
+    And a student of "Engineering" is refused the leaderboard of "Business"

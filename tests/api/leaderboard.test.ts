@@ -165,3 +165,40 @@ describe('Opting out of the leaderboard (LEAD-3)', () => {
     expect((await optOut(app, aya.token, 'yes')).status).toBe(400);
   });
 });
+
+describe('Coordinator views any faculty leaderboard (LEAD-4)', () => {
+  const board = (app: StretchApp, token: string, faculty?: string) =>
+    request(app)
+      .get('/api/leaderboards/faculty')
+      .query(faculty ? { faculty } : {})
+      .set(bearer(token));
+
+  it('shows the chosen faculty with the same rules, opted-out students hidden', async () => {
+    const { app, certificates, leaderboards } = buildStretchApp();
+    const aya = await student(app, 'Aya', 'Business');
+    const badr = await student(app, 'Badr', 'Business');
+    addHours(certificates, { studentId: aya.id, opportunityId: 1, hours: 9 });
+    addHours(certificates, { studentId: badr.id, opportunityId: 1, hours: 4 });
+    leaderboards.optedOut.add(aya.id);
+    const coordinator = await signUp(app, 'COORDINATOR', 'Dr Mona');
+
+    const res = await board(app, coordinator.token, 'Business');
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ faculty: 'Business', me: null });
+    expect(res.body.rows).toEqual([{ rank: 1, studentId: badr.id, studentName: 'Badr', hours: 4 }]);
+  });
+
+  it('asks a coordinator to choose a faculty', async () => {
+    const { app } = buildStretchApp();
+    const coordinator = await signUp(app, 'COORDINATOR', 'Dr Mona');
+    expect((await board(app, coordinator.token)).status).toBe(400);
+  });
+
+  it("refuses a student who asks for another faculty's leaderboard with 403", async () => {
+    const { app } = buildStretchApp();
+    const me = await student(app, 'Aya', 'Engineering');
+    expect((await board(app, me.token, 'Business')).status).toBe(403);
+    expect((await board(app, me.token, 'Engineering')).status).toBe(200);
+  });
+});

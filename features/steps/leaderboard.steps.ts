@@ -74,3 +74,25 @@ Given('I opt out of the leaderboard', async function () {
 Then('I am not on the leaderboard', function () {
   assert.ok(leaderboard.rows.every((r) => r.studentId !== me.id));
 });
+
+When('a coordinator opens the leaderboard of {string}', async function (faculty: string) {
+  const coordinator = await signUp(app, 'COORDINATOR', 'Dr Mona');
+  const res = await request(app)
+    .get('/api/leaderboards/faculty')
+    .query({ faculty })
+    .set(bearer(coordinator.token));
+  assert.equal(res.status, 200);
+  leaderboard = res.body;
+});
+
+Then(
+  'a student of {string} is refused the leaderboard of {string}',
+  async function (own: string, other: string) {
+    const viewer = await signUp(app, 'STUDENT', `Viewer ${++studentCount}`, { faculty: own });
+    const res = await request(app)
+      .get('/api/leaderboards/faculty')
+      .query({ faculty: other })
+      .set(bearer(viewer.token));
+    assert.equal(res.status, 403);
+  },
+);
