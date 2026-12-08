@@ -5,3 +5,5 @@
 - 2026-12-03: Several confirmed entries on the same day add up to the 8-hour cap; pending entries do not count.
 - 2026-12-03: "Today" and the opportunity day are calculated in UTC (`toDay`). Cairo is UTC+2, so between 00:00 and 02:00 Cairo time the day can be off by one. Open decision.
 - 2026-12-03: `errors.ts` gained NotFoundError (404), ForbiddenError (403) and RuleViolationError (422, stable `error` code + backlog message).
+- MVP 2: an opportunity is full when ACCEPTED applications >= places; pending applications do not take a place.
+- MVP 2: the application routes get their role guards injected (requireStudent, requireNgo) like the hours router.
