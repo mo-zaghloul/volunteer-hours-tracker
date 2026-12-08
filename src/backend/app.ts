@@ -4,6 +4,8 @@ import { getJwtSecret } from './config';
 import { getPrisma } from './db';
 import { createAuthGuards } from './middleware/auth';
 import { errorHandler } from './middleware/errorHandler';
+import { PrismaApplicationRepository } from './repositories/applicationRepository';
+import type { ApplicationRepository } from './repositories/applicationRepository';
 import { PrismaCertificateRepository } from './repositories/certificateRepository';
 import type { CertificateRepository } from './repositories/certificateRepository';
 import { lazyHoursRepository } from './repositories/hoursRepository';
@@ -15,9 +17,11 @@ import { PrismaUserRepository } from './repositories/userRepository';
 import type { UserRepository } from './repositories/userRepository';
 import { healthRouter } from './routes/health';
 import { createAuthRouter } from './routes/auth';
+import { createApplicationsRouter } from './routes/applications';
 import { createCertificateRouter } from './routes/certificate';
 import { createLeaderboardRouter } from './routes/leaderboard';
 import { createHoursRouter } from './routes/hours';
+import { ApplicationService } from './services/applicationService';
 import { CertificateService } from './services/certificateService';
 import { HoursService } from './services/hoursService';
 import { LeaderboardService } from './services/leaderboardService';
@@ -28,6 +32,7 @@ export interface AppDependencies {
   userRepository?: UserRepository;
   hoursRepository?: HoursRepository;
   certificateRepository?: CertificateRepository;
+  applicationRepository?: ApplicationRepository;
   leaderboardRepository?: LeaderboardRepository;
   jwtSecret?: string;
   /** Injected clock for time-based rules (repo guide). */
@@ -66,6 +71,14 @@ export function createApp(deps: AppDependencies = {}) {
       auth.requireRole('STUDENT'),
       auth.requireRole('STUDENT', 'COORDINATOR'),
     ),
+  );
+  const applications = new ApplicationService(
+    deps.applicationRepository ??
+      lazy<ApplicationRepository>(() => new PrismaApplicationRepository(getPrisma())),
+  );
+  app.use(
+    '/api',
+    createApplicationsRouter(applications, { requireStudent: auth.requireRole('STUDENT') }),
   );
   // Feature routers (opportunities, applications, ...) are registered here, before the error handler.
 
