@@ -4,3 +4,4 @@ export * from './hours';
 export * from './certificate';
 export * from './leaderboard';
 export * from './opportunity';
+export * from './reminders';

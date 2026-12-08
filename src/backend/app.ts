@@ -11,16 +11,20 @@ import type { HoursRepository } from './repositories/hoursRepository';
 import { lazy } from './repositories/lazy';
 import { PrismaLeaderboardRepository } from './repositories/leaderboardRepository';
 import type { LeaderboardRepository } from './repositories/leaderboardRepository';
+import { PrismaReminderRepository } from './repositories/reminderRepository';
+import type { ReminderRepository } from './repositories/reminderRepository';
 import { PrismaUserRepository } from './repositories/userRepository';
 import type { UserRepository } from './repositories/userRepository';
 import { healthRouter } from './routes/health';
 import { createAuthRouter } from './routes/auth';
 import { createCertificateRouter } from './routes/certificate';
 import { createLeaderboardRouter } from './routes/leaderboard';
+import { createReminderRouter } from './routes/reminders';
 import { createHoursRouter } from './routes/hours';
 import { CertificateService } from './services/certificateService';
 import { HoursService } from './services/hoursService';
 import { LeaderboardService } from './services/leaderboardService';
+import { ReminderService } from './services/reminderService';
 import { AuthService } from './services/authService';
 import { createPrismaProfileRepository } from './repositories/profileRepository';
 import type { ProfileRepository } from './repositories/profileRepository';
@@ -37,6 +41,7 @@ export interface AppDependencies {
   certificateRepository?: CertificateRepository;
   leaderboardRepository?: LeaderboardRepository;
   profileRepository?: ProfileRepository;
+  reminderRepository?: ReminderRepository;
   jwtSecret?: string;
   /** Injected clock for time-based rules (repo guide). */
   now?: () => Date;
@@ -91,6 +96,11 @@ export function createApp(deps: AppDependencies = {}) {
     ),
   );
 
+  const reminders = new ReminderService(
+    deps.reminderRepository ?? lazy(() => new PrismaReminderRepository(getPrisma())),
+    deps.now,
+  );
+  app.use('/api', createReminderRouter(reminders, auth.requireRole('STUDENT')));
   // Feature routers (opportunities, applications, ...) are registered here, before the error handler.
 
   app.use(errorHandler);

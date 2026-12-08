@@ -2,6 +2,7 @@ import request from 'supertest';
 import { createApp } from '../../src/backend/app';
 import { InMemoryCertificateRepository } from './inMemoryCertificateRepository';
 import { InMemoryLeaderboardRepository } from './inMemoryLeaderboardRepository';
+import { InMemoryReminderRepository } from './inMemoryReminderRepository';
 import { InMemoryUserRepository } from './inMemoryUserRepository';
 
 /** The fixed "now" of the stretch tests: 2026-12-06, 10:00 in Cairo. */
@@ -12,15 +13,17 @@ export function buildStretchApp() {
   const users = new InMemoryUserRepository();
   const certificates = new InMemoryCertificateRepository(users);
   const leaderboards = new InMemoryLeaderboardRepository(users, certificates);
+  const reminders = new InMemoryReminderRepository();
   const app = createApp({
     userRepository: users,
     certificateRepository: certificates,
     leaderboardRepository: leaderboards,
+    reminderRepository: reminders,
     jwtSecret: 'test-secret',
     bcryptRounds: 4,
     now: () => NOW,
   });
-  return { app, users, certificates, leaderboards };
+  return { app, users, certificates, leaderboards, reminders };
 }
 
 export type StretchApp = ReturnType<typeof buildStretchApp>['app'];
@@ -63,5 +66,27 @@ export function addHours(
     date: new Date(`${data.date ?? '2026-11-20'}T06:00:00Z`),
     hours: data.hours,
     confirmedAt: data.confirmed === false ? null : NOW,
+  });
+}
+
+/** Adds an application of the student to an activity starting at `startsAt` (ISO). */
+export function addActivity(
+  reminders: InMemoryReminderRepository,
+  data: {
+    studentId: number;
+    opportunityId: number;
+    startsAt: string;
+    status?: string;
+    cancelled?: boolean;
+  },
+) {
+  reminders.applications.push({
+    studentId: data.studentId,
+    status: data.status ?? 'ACCEPTED',
+    opportunityId: data.opportunityId,
+    title: `Activity ${data.opportunityId}`,
+    startsAt: new Date(data.startsAt),
+    location: 'Alexandria corniche',
+    cancelledAt: data.cancelled ? NOW : null,
   });
 }
