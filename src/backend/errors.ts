@@ -43,3 +43,16 @@ export class ForbiddenError extends Error {
     this.name = 'ForbiddenError';
   }
 }
+/**
+ * A business rule says no (HTTP 422). `code` is stable so the frontend can switch on it;
+ * `message` is the text from the backlog.
+ */
+export class RuleViolationError extends Error {
+  constructor(
+    public readonly code: string,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'RuleViolationError';
+  }
+}

@@ -21,5 +21,10 @@ export function createHoursRouter(service: HoursService, requireNgo: RequestHand
     res.json(await service.listVolunteers(parseId(req.params.opportunityId)));
   });
 
+  router.post('/applications/:applicationId/hours', requireNgo, async (req, res) => {
+    const record = await service.confirmHours(parseId(req.params.applicationId), req.body);
+    res.status(201).json(record);
+  });
+
   return router;
 }

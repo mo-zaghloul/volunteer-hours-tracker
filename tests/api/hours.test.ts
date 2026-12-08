@@ -6,6 +6,7 @@ import {
   bearer,
   buildHoursApp,
   signUp,
+  TOMORROW,
   YESTERDAY,
 } from '../helpers/hoursTestApp';
 
@@ -79,5 +80,161 @@ describe('GET /api/opportunities/:opportunityId/volunteers (VHT-13)', () => {
         .status,
     ).toBe(403);
     expect((await request(app).get('/api/opportunities/10/volunteers')).status).toBe(401);
+  });
+});
+
+describe('POST /api/applications/:applicationId/hours (VHT-14a)', () => {
+  it('confirms 4 hours and answers 201 with the saved entry', async () => {
+    const { app, hours } = buildHoursApp();
+    const ngo = await signUp(app, 'NGO', 'Green Cairo');
+    addApplication(hours, { id: 100, opportunityId: 10, ngoId: ngo.id, date: YESTERDAY });
+
+    const res = await request(app)
+      .post('/api/applications/100/hours')
+      .set(bearer(ngo.token))
+      .send({ date: '2026-12-05', hours: 4 });
+
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({ applicationId: 100, date: '2026-12-05', hours: 4 });
+    expect(res.body.confirmedAt).toBeTruthy();
+    expect(hours.entries).toHaveLength(1);
+  });
+
+  it('answers 404 for an unknown application', async () => {
+    const { app } = buildHoursApp();
+    const ngo = await signUp(app, 'NGO', 'Green Cairo');
+    const res = await request(app)
+      .post('/api/applications/999/hours')
+      .set(bearer(ngo.token))
+      .send({ date: '2026-12-05', hours: 4 });
+    expect(res.status).toBe(404);
+  });
+});
+
+describe('POST /api/applications/:applicationId/hours validation (VHT-14b)', () => {
+  const setup = async () => {
+    const { app, hours } = buildHoursApp();
+    const ngo = await signUp(app, 'NGO', 'Green Cairo');
+    addApplication(hours, { id: 100, opportunityId: 10, ngoId: ngo.id, date: YESTERDAY });
+    const send = (body: object) =>
+      request(app).post('/api/applications/100/hours').set(bearer(ngo.token)).send(body);
+    return { hours, send };
+  };
+
+  it.each([0, -3, 'four'])(
+    'hours %j answers 400 with a field message and saves nothing',
+    async (value) => {
+      const { hours, send } = await setup();
+      const res = await send({ date: '2026-12-05', hours: value });
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe('VALIDATION_ERROR');
+      expect(res.body.issues[0].field).toBe('hours');
+      expect(hours.entries).toHaveLength(0);
+    },
+  );
+
+  it('a missing body answers 400', async () => {
+    const { send } = await setup();
+    expect((await send({})).status).toBe(400);
+  });
+
+  it('1.5 hours is accepted', async () => {
+    const { send } = await setup();
+    const res = await send({ date: '2026-12-05', hours: 1.5 });
+    expect(res.status).toBe(201);
+    expect(res.body.hours).toBe(1.5);
+  });
+});
+
+describe('POST /api/applications/:applicationId/hours daily limit (VHT-15)', () => {
+  const setup = async (alreadyConfirmed: number, pending = 0) => {
+    const { app, hours } = buildHoursApp();
+    const ngo = await signUp(app, 'NGO', 'Green Cairo');
+    addApplication(hours, { id: 100, opportunityId: 10, ngoId: ngo.id, date: YESTERDAY });
+    if (alreadyConfirmed) addEntry(hours, 100, alreadyConfirmed);
+    if (pending) addEntry(hours, 100, pending, false);
+    const send = (amount: number) =>
+      request(app)
+        .post('/api/applications/100/hours')
+        .set(bearer(ngo.token))
+        .send({ date: '2026-12-05', hours: amount });
+    return { hours, send };
+  };
+
+  it('6 confirmed + 3 more answers 422 "Daily limit of 8 hours exceeded" and saves nothing', async () => {
+    const { hours, send } = await setup(6);
+    const res = await send(3);
+    expect(res.status).toBe(422);
+    expect(res.body).toEqual({
+      error: 'DAILY_LIMIT_EXCEEDED',
+      message: 'Daily limit of 8 hours exceeded',
+    });
+    expect(hours.entries).toHaveLength(1);
+  });
+
+  it('6 confirmed + 2 more is accepted (total 8)', async () => {
+    const { hours, send } = await setup(6);
+    expect((await send(2)).status).toBe(201);
+    expect(hours.entries).toHaveLength(2);
+  });
+
+  it('8.5 hours in one entry is rejected', async () => {
+    const { send } = await setup(0);
+    expect((await send(8.5)).status).toBe(422);
+  });
+
+  it('pending hours do not use up the allowance', async () => {
+    const { send } = await setup(0, 7);
+    expect((await send(8)).status).toBe(201);
+  });
+});
+
+describe('POST /api/applications/:applicationId/hours impossible confirmations (VHT-16)', () => {
+  const setup = async (options: { status?: string; date?: Date } = {}) => {
+    const { app, hours } = buildHoursApp();
+    const ngo = await signUp(app, 'NGO', 'Green Cairo');
+    addApplication(hours, {
+      id: 100,
+      status: options.status,
+      opportunityId: 10,
+      ngoId: ngo.id,
+      date: options.date ?? YESTERDAY,
+    });
+    const send = (day: string) =>
+      request(app)
+        .post('/api/applications/100/hours')
+        .set(bearer(ngo.token))
+        .send({ date: day, hours: 4 });
+    return { hours, send };
+  };
+
+  it('a future opportunity answers 422 "Activity has not happened yet"', async () => {
+    const { hours, send } = await setup({ date: TOMORROW });
+    const res = await send('2026-12-07');
+    expect(res.status).toBe(422);
+    expect(res.body).toEqual({
+      error: 'ACTIVITY_NOT_HAPPENED',
+      message: 'Activity has not happened yet',
+    });
+    expect(hours.entries).toHaveLength(0);
+  });
+
+  it.each(['APPLIED', 'REJECTED'])(
+    'a student whose application is %s is refused',
+    async (status) => {
+      const { hours, send } = await setup({ status });
+      const res = await send('2026-12-05');
+      expect(res.status).toBe(422);
+      expect(res.body.error).toBe('APPLICATION_NOT_ACCEPTED');
+      expect(hours.entries).toHaveLength(0);
+    },
+  );
+
+  it('a date other than the opportunity date is refused', async () => {
+    const { hours, send } = await setup();
+    const res = await send('2026-12-04');
+    expect(res.status).toBe(422);
+    expect(res.body.error).toBe('DATE_NOT_OPPORTUNITY_DATE');
+    expect(hours.entries).toHaveLength(0);
   });
 });
