@@ -25,3 +25,7 @@ Feature: Apply to opportunities and decide applications
       | 2      | 2        | APPLIED  | Green Cairo | ACCEPTED | 409  | No places left                      |
       | 5      | 2        | ACCEPTED | Green Cairo | ACCEPTED | 409  | This application was already decided |
       | 5      | 2        | APPLIED  | Other Ngo   | ACCEPTED | 403  | You do not own this opportunity     |
+      | 5      | 2        | APPLIED  | Green Cairo | REJECTED | 200  | REJECTED                            |
+      | 2      | 2        | APPLIED  | Green Cairo | REJECTED | 200  | REJECTED                            |
+      | 5      | 2        | REJECTED | Green Cairo | ACCEPTED | 409  | This application was already decided |
+      | 5      | 2        | APPLIED  | Other Ngo   | REJECTED | 403  | You do not own this opportunity     |
