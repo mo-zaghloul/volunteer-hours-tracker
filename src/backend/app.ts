@@ -95,7 +95,10 @@ export function createApp(deps: AppDependencies = {}) {
   );
   app.use(
     '/api',
-    createApplicationsRouter(applications, { requireStudent: auth.requireRole('STUDENT') }),
+    createApplicationsRouter(applications, {
+      requireStudent: auth.requireRole('STUDENT'),
+      requireNgo: auth.requireRole('NGO'),
+    }),
   );
 
   const profileService = createProfileService(

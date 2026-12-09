@@ -30,6 +30,9 @@ export interface ApplicationRepository {
   countAccepted(opportunityId: number): Promise<number>;
   hasApplied(studentId: number, opportunityId: number): Promise<boolean>;
   create(studentId: number, opportunityId: number): Promise<ApplicationRecord>;
+  findApplication(applicationId: number): Promise<ApplicationRecord | null>;
+  updateStatus(applicationId: number, status: 'ACCEPTED' | 'REJECTED'): Promise<ApplicationRecord>;
+  findByOpportunity(opportunityId: number, status?: string): Promise<ApplicationRecord[]>;
 }
 
 const include = {
@@ -108,5 +111,34 @@ export class PrismaApplicationRepository implements ApplicationRepository {
       }
       throw error;
     }
+  }
+
+  async findApplication(applicationId: number): Promise<ApplicationRecord | null> {
+    const row = await this.prisma.application.findUnique({
+      where: { id: applicationId },
+      include,
+    });
+    return row ? toRecord(row) : null;
+  }
+
+  async updateStatus(
+    applicationId: number,
+    status: 'ACCEPTED' | 'REJECTED',
+  ): Promise<ApplicationRecord> {
+    const row = await this.prisma.application.update({
+      where: { id: applicationId },
+      data: { status },
+      include,
+    });
+    return toRecord(row);
+  }
+
+  async findByOpportunity(opportunityId: number, status?: string): Promise<ApplicationRecord[]> {
+    const rows = await this.prisma.application.findMany({
+      where: { opportunityId, ...(status ? { status } : {}) },
+      include,
+      orderBy: { id: 'asc' },
+    });
+    return rows.map(toRecord);
   }
 }

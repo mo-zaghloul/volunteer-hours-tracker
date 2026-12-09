@@ -15,10 +15,12 @@ let app: ReturnType<typeof buildApplicationsApp>['app'];
 let applications: InMemoryApplicationRepository;
 let users: Map<string, User>;
 let response: request.Response;
+let applicationId = 0;
 
 Before(function () {
   ({ app, applications } = buildApplicationsApp());
   users = new Map();
+  applicationId = 0;
 });
 
 /** Registers a user through the real auth API, once per name. */
@@ -56,12 +58,35 @@ Given(
   },
 );
 
+Given(
+  'the student {string} has an application with status {word}',
+  async function (name: string, status: string) {
+    const student = await ensureUser('STUDENT', name);
+    applicationId = applications.seedApplication({
+      studentId: student.id,
+      opportunityId: OPPORTUNITY_ID,
+      status,
+    }).id;
+  },
+);
+
 When('the student {string} sends an application', async function (name: string) {
   const student = await ensureUser('STUDENT', name);
   response = await request(app)
     .post(`/api/opportunities/${OPPORTUNITY_ID}/applications`)
     .set(bearer(student.token));
 });
+
+When(
+  'the NGO {string} decides {word} for that application',
+  async function (ngoName: string, decision: string) {
+    const ngo = await ensureUser('NGO', ngoName);
+    response = await request(app)
+      .post(`/api/applications/${applicationId}/decision`)
+      .set(bearer(ngo.token))
+      .send({ decision });
+  },
+);
 
 Then(
   'the application request is answered with {int} and {string}',

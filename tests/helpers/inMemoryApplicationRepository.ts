@@ -80,4 +80,24 @@ export class InMemoryApplicationRepository implements ApplicationRepository {
     }
     return this.seedApplication({ studentId, opportunityId });
   }
+
+  async findApplication(applicationId: number): Promise<ApplicationRecord | null> {
+    return this.applications.find((a) => a.id === applicationId) ?? null;
+  }
+
+  async updateStatus(
+    applicationId: number,
+    status: 'ACCEPTED' | 'REJECTED',
+  ): Promise<ApplicationRecord> {
+    const record = this.applications.find((a) => a.id === applicationId);
+    if (!record) throw new Error(`Unknown application ${applicationId}`);
+    record.status = status;
+    return record;
+  }
+
+  async findByOpportunity(opportunityId: number, status?: string): Promise<ApplicationRecord[]> {
+    return this.applications.filter(
+      (a) => a.opportunityId === opportunityId && (!status || a.status === status),
+    );
+  }
 }

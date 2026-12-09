@@ -62,3 +62,112 @@ describe('POST /api/opportunities/:opportunityId/applications (VHT-25)', () => {
     expect(asNgo.status).toBe(403);
   });
 });
+
+describe('POST /api/applications/:applicationId/decision (VHT-27 accept)', () => {
+  it('answers 200 and ACCEPTED when the owning NGO accepts', async () => {
+    const { app, applications, ngo, student } = await setUp();
+    const pending = applications.seedApplication({ studentId: student.id, opportunityId: 10 });
+    const res = await request(app)
+      .post(`/api/applications/${pending.id}/decision`)
+      .set(bearer(ngo.token))
+      .send({ decision: 'ACCEPTED' });
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('ACCEPTED');
+  });
+
+  it('answers 409 "No places left" when accepting into a full opportunity', async () => {
+    const { app, applications, ngo, student } = await setUp(1);
+    applications.seedApplication({ studentId: 500, opportunityId: 10, status: 'ACCEPTED' });
+    const pending = applications.seedApplication({ studentId: student.id, opportunityId: 10 });
+    const res = await request(app)
+      .post(`/api/applications/${pending.id}/decision`)
+      .set(bearer(ngo.token))
+      .send({ decision: 'ACCEPTED' });
+    expect(res.status).toBe(409);
+    expect(res.body).toEqual({ error: 'CONFLICT', message: 'No places left' });
+  });
+
+  it('answers 403 for another NGO and for a student', async () => {
+    const { app, applications, student } = await setUp();
+    const otherNgo = await signUp(app, 'NGO', 'Other Ngo');
+    const pending = applications.seedApplication({ studentId: student.id, opportunityId: 10 });
+    const url = `/api/applications/${pending.id}/decision`;
+    const body = { decision: 'ACCEPTED' };
+    const asOther = await request(app).post(url).set(bearer(otherNgo.token)).send(body);
+    expect(asOther.status).toBe(403);
+    expect(asOther.body.error).toBe('FORBIDDEN');
+    const asStudent = await request(app).post(url).set(bearer(student.token)).send(body);
+    expect(asStudent.status).toBe(403);
+  });
+
+  it('answers 400 for an invalid decision and 404 for an unknown application', async () => {
+    const { app, applications, ngo, student } = await setUp();
+    const pending = applications.seedApplication({ studentId: student.id, opportunityId: 10 });
+    const bad = await request(app)
+      .post(`/api/applications/${pending.id}/decision`)
+      .set(bearer(ngo.token))
+      .send({ decision: 'MAYBE' });
+    expect(bad.status).toBe(400);
+    expect(bad.body.error).toBe('VALIDATION_ERROR');
+    const missing = await request(app)
+      .post('/api/applications/999/decision')
+      .set(bearer(ngo.token))
+      .send({ decision: 'ACCEPTED' });
+    expect(missing.status).toBe(404);
+  });
+});
+
+describe('GET /api/opportunities/:opportunityId/applications (NGO applicants)', () => {
+  it('answers 200 with the applicants, filtered by ?status=', async () => {
+    const { app, applications, ngo } = await setUp();
+    applications.seedApplication({ studentId: 7, opportunityId: 10 });
+    applications.seedApplication({ studentId: 8, opportunityId: 10, status: 'REJECTED' });
+    const all = await request(app).get('/api/opportunities/10/applications').set(bearer(ngo.token));
+    expect(all.body).toHaveLength(2);
+    const rejected = await request(app)
+      .get('/api/opportunities/10/applications?status=REJECTED')
+      .set(bearer(ngo.token));
+    expect(rejected.body.map((a: { studentId: number }) => a.studentId)).toEqual([8]);
+  });
+
+  it('answers 400 for an unknown status and 403 for another NGO', async () => {
+    const { app, ngo } = await setUp();
+    const otherNgo = await signUp(app, 'NGO', 'Other Ngo');
+    const bad = await request(app)
+      .get('/api/opportunities/10/applications?status=WHATEVER')
+      .set(bearer(ngo.token));
+    expect(bad.status).toBe(400);
+    const forbidden = await request(app)
+      .get('/api/opportunities/10/applications')
+      .set(bearer(otherNgo.token));
+    expect(forbidden.status).toBe(403);
+  });
+});
+
+describe('POST /api/applications/:applicationId/decision (VHT-28 reject)', () => {
+  it('answers 200 and REJECTED when the owning NGO rejects', async () => {
+    const { app, applications, ngo, student } = await setUp();
+    const pending = applications.seedApplication({ studentId: student.id, opportunityId: 10 });
+    const res = await request(app)
+      .post(`/api/applications/${pending.id}/decision`)
+      .set(bearer(ngo.token))
+      .send({ decision: 'REJECTED' });
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('REJECTED');
+  });
+
+  it('answers 409 when the application was already decided', async () => {
+    const { app, applications, ngo, student } = await setUp();
+    const decided = applications.seedApplication({
+      studentId: student.id,
+      opportunityId: 10,
+      status: 'ACCEPTED',
+    });
+    const res = await request(app)
+      .post(`/api/applications/${decided.id}/decision`)
+      .set(bearer(ngo.token))
+      .send({ decision: 'REJECTED' });
+    expect(res.status).toBe(409);
+    expect(res.body.message).toBe('This application was already decided');
+  });
+});

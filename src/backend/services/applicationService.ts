@@ -1,10 +1,11 @@
 import type { ApplicationDto, ApplicationStatus, AuthUser } from '@vht/shared';
-import { NotFoundError } from '../errors';
+import type { ApplicationDecision } from '@vht/shared';
+import { ForbiddenError, NotFoundError } from '../errors';
 import type {
   ApplicationRecord,
   ApplicationRepository,
 } from '../repositories/applicationRepository';
-import { assertCanApply } from './applicationRules';
+import { assertCanApply, assertCanDecide } from './applicationRules';
 
 function toDto(record: ApplicationRecord): ApplicationDto {
   return {
@@ -34,5 +35,41 @@ export class ApplicationService {
     });
 
     return toDto(await this.repository.create(student.id, opportunity.id));
+  }
+
+  /** VHT-27, VHT-28: the NGO sees who applied to one of its own opportunities. */
+  async listApplicants(
+    ngo: AuthUser,
+    opportunityId: number,
+    status?: ApplicationStatus,
+  ): Promise<ApplicationDto[]> {
+    const opportunity = await this.repository.findOpportunity(opportunityId);
+    if (!opportunity) throw new NotFoundError('Opportunity not found');
+    if (opportunity.ngoId !== ngo.id) throw new ForbiddenError('You do not own this opportunity');
+
+    return (await this.repository.findByOpportunity(opportunity.id, status)).map(toDto);
+  }
+
+  /** VHT-27 (accept) and VHT-28 (reject): the owning NGO decides a pending application. */
+  async decide(
+    ngo: AuthUser,
+    applicationId: number,
+    decision: ApplicationDecision,
+  ): Promise<ApplicationDto> {
+    const application = await this.repository.findApplication(applicationId);
+    if (!application) throw new NotFoundError('Application not found');
+    if (application.ngoId !== ngo.id) throw new ForbiddenError('You do not own this opportunity');
+
+    assertCanDecide({
+      status: application.status,
+      decision,
+      acceptedCount:
+        decision === 'ACCEPTED'
+          ? await this.repository.countAccepted(application.opportunityId)
+          : 0,
+      places: application.places,
+    });
+
+    return toDto(await this.repository.updateStatus(application.id, decision));
   }
 }
