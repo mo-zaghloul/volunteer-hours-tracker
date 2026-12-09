@@ -33,6 +33,7 @@ export interface ApplicationRepository {
   findApplication(applicationId: number): Promise<ApplicationRecord | null>;
   updateStatus(applicationId: number, status: 'ACCEPTED' | 'REJECTED'): Promise<ApplicationRecord>;
   findByOpportunity(opportunityId: number, status?: string): Promise<ApplicationRecord[]>;
+  findByStudent(studentId: number): Promise<ApplicationRecord[]>;
 }
 
 const include = {
@@ -138,6 +139,15 @@ export class PrismaApplicationRepository implements ApplicationRepository {
       where: { opportunityId, ...(status ? { status } : {}) },
       include,
       orderBy: { id: 'asc' },
+    });
+    return rows.map(toRecord);
+  }
+
+  async findByStudent(studentId: number): Promise<ApplicationRecord[]> {
+    const rows = await this.prisma.application.findMany({
+      where: { studentId },
+      include,
+      orderBy: { id: 'desc' },
     });
     return rows.map(toRecord);
   }

@@ -79,5 +79,10 @@ export function createApplicationsRouter(
     );
   });
 
+  // VHT-29
+  router.get('/me/applications', guards.requireStudent, async (req, res) => {
+    res.json(await service.listMine(caller(req)));
+  });
+
   return router;
 }

@@ -29,3 +29,8 @@ Feature: Apply to opportunities and decide applications
       | 2      | 2        | APPLIED  | Green Cairo | REJECTED | 200  | REJECTED                            |
       | 5      | 2        | REJECTED | Green Cairo | ACCEPTED | 409  | This application was already decided |
       | 5      | 2        | APPLIED  | Other Ngo   | REJECTED | 403  | You do not own this opportunity     |
+
+  Scenario: A student without applications sees an empty list
+    Given the opportunity of NGO "Green Cairo" has 5 places and 0 accepted volunteers
+    When the student "Sara Ali" opens their applications
+    Then the list of applications has 0 entries

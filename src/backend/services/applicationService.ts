@@ -72,4 +72,9 @@ export class ApplicationService {
 
     return toDto(await this.repository.updateStatus(application.id, decision));
   }
+
+  /** VHT-29: the student's own applications, newest first. */
+  async listMine(student: AuthUser): Promise<ApplicationDto[]> {
+    return (await this.repository.findByStudent(student.id)).map(toDto);
+  }
 }

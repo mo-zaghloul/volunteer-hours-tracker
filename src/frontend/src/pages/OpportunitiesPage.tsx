@@ -58,7 +58,9 @@ export function OpportunitiesPage() {
                   <td>{formatDateTime(o.date)}</td>
                   <td className="num">{o.places}</td>
                   <td>
-                    <a href={`#/opportunities/${o.id}`}>Volunteers and hours</a>
+                    <a href={`#/opportunities/${o.id}`}>Volunteers and hours</a>{' '}
+                    <span className="muted">|</span>{' '}
+                    <a href={`#/opportunities/${o.id}/applicants`}>Applicants</a>
                   </td>
                 </tr>
               ))}

@@ -100,4 +100,8 @@ export class InMemoryApplicationRepository implements ApplicationRepository {
       (a) => a.opportunityId === opportunityId && (!status || a.status === status),
     );
   }
+
+  async findByStudent(studentId: number): Promise<ApplicationRecord[]> {
+    return this.applications.filter((a) => a.studentId === studentId).reverse();
+  }
 }

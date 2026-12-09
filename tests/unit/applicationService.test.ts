@@ -147,3 +147,17 @@ describe('ApplicationService.decide: VHT-28 (reject)', () => {
     expect((await repository.findApplication(pending.id))?.status).toBe('APPLIED');
   });
 });
+
+describe('ApplicationService.listMine: VHT-29', () => {
+  it('shows only my applications, each with opportunity and status', async () => {
+    repository.seedApplication({ studentId: 7, opportunityId: 1 });
+    repository.seedApplication({ studentId: 8, opportunityId: 1 });
+    const mine = await service.listMine(student);
+    expect(mine).toHaveLength(1);
+    expect(mine[0]).toMatchObject({ opportunityTitle: 'Beach clean-up', status: 'APPLIED' });
+  });
+
+  it('returns an empty list when I have none (the page shows the empty state)', async () => {
+    expect(await service.listMine(student)).toEqual([]);
+  });
+});

@@ -9,6 +9,8 @@ import { StudentLookupPage } from './pages/StudentLookupPage';
 import { VolunteersPage } from './pages/VolunteersPage';
 import { OpportunitiesPage } from './pages/OpportunitiesPage';
 import { HomePage } from './pages/HomePage';
+import { MyApplicationsPage } from './pages/MyApplicationsPage';
+import { ApplicantsPage } from './pages/ApplicantsPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 
@@ -39,11 +41,25 @@ export const pages: Page[] = [
     render: () => <OpportunitiesPage />,
   },
   {
+    path: '/opportunities/:id/applicants',
+    label: 'Applicants',
+    roles: ['NGO'],
+    inMenu: false,
+    render: (params) => <ApplicantsPage opportunityId={params.id} />,
+  },
+  {
     path: '/opportunities/:id',
     label: 'Volunteers',
     roles: ['NGO'],
     inMenu: false,
     render: (params) => <VolunteersPage opportunityId={params.id} />,
+  },
+  {
+    path: '/applications',
+    label: 'My applications',
+    hint: 'See which applications were accepted',
+    roles: ['STUDENT'],
+    render: () => <MyApplicationsPage />,
   },
   {
     path: '/profile',

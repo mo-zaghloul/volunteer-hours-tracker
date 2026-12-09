@@ -171,3 +171,24 @@ describe('POST /api/applications/:applicationId/decision (VHT-28 reject)', () =>
     expect(res.body.message).toBe('This application was already decided');
   });
 });
+
+describe('GET /api/me/applications (VHT-29)', () => {
+  it('answers 200 with my applications, [] when I have none', async () => {
+    const { app, applications, student } = await setUp();
+    const empty = await request(app).get('/api/me/applications').set(bearer(student.token));
+    expect(empty.status).toBe(200);
+    expect(empty.body).toEqual([]);
+    applications.seedApplication({ studentId: student.id, opportunityId: 10 });
+    const res = await request(app).get('/api/me/applications').set(bearer(student.token));
+    expect(res.body).toHaveLength(1);
+    expect(res.body[0]).toMatchObject({ status: 'APPLIED', opportunityId: 10 });
+  });
+
+  it('VHT-6: no token gets 401 and an NGO gets 403', async () => {
+    const { app, ngo } = await setUp();
+    expect((await request(app).get('/api/me/applications')).status).toBe(401);
+    expect((await request(app).get('/api/me/applications').set(bearer(ngo.token))).status).toBe(
+      403,
+    );
+  });
+});

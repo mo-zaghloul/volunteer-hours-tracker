@@ -1,9 +1,9 @@
 export type ApplicationStatus = 'APPLIED' | 'ACCEPTED' | 'REJECTED';
 
-/** What an NGO can decide about a pending application (VHT-11a accept, VHT-11b reject). */
+/** What an NGO can decide about a pending application (VHT-27 accept, VHT-28 reject). */
 export type ApplicationDecision = 'ACCEPTED' | 'REJECTED';
 
-/** An application as the API returns it (VHT-25, VHT-11a, VHT-11b, VHT-12). */
+/** An application as the API returns it (VHT-25, VHT-27, VHT-28, VHT-29). */
 export interface ApplicationDto {
   id: number;
   studentId: number;
