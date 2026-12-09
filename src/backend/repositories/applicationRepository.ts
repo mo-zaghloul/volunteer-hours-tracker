@@ -1,0 +1,112 @@
+import type { PrismaClient } from '@prisma/client';
+import { ConflictError } from '../errors';
+
+/** The slice of an opportunity that applying needs. */
+export interface ApplicableOpportunity {
+  id: number;
+  ngoId: number;
+  places: number;
+}
+
+/** One application with the opportunity data around it. */
+export interface ApplicationRecord {
+  id: number;
+  studentId: number;
+  studentName: string;
+  opportunityId: number;
+  opportunityTitle: string;
+  opportunityDate: Date;
+  /** Owner of the opportunity: only this NGO may decide the application. */
+  ngoId: number;
+  ngoName: string;
+  places: number;
+  /** APPLIED | ACCEPTED | REJECTED */
+  status: string;
+}
+
+/** The only thing the application service knows about storage. Tests use an in-memory version. */
+export interface ApplicationRepository {
+  findOpportunity(opportunityId: number): Promise<ApplicableOpportunity | null>;
+  countAccepted(opportunityId: number): Promise<number>;
+  hasApplied(studentId: number, opportunityId: number): Promise<boolean>;
+  create(studentId: number, opportunityId: number): Promise<ApplicationRecord>;
+}
+
+const include = {
+  student: { select: { name: true } },
+  opportunity: {
+    select: {
+      title: true,
+      date: true,
+      places: true,
+      ngoId: true,
+      ngo: { select: { name: true } },
+    },
+  },
+} as const;
+
+interface ApplicationRow {
+  id: number;
+  studentId: number;
+  opportunityId: number;
+  status: string;
+  student: { name: string };
+  opportunity: {
+    title: string;
+    date: Date;
+    places: number;
+    ngoId: number;
+    ngo: { name: string };
+  };
+}
+
+function toRecord(row: ApplicationRow): ApplicationRecord {
+  return {
+    id: row.id,
+    studentId: row.studentId,
+    studentName: row.student.name,
+    opportunityId: row.opportunityId,
+    opportunityTitle: row.opportunity.title,
+    opportunityDate: row.opportunity.date,
+    ngoId: row.opportunity.ngoId,
+    ngoName: row.opportunity.ngo.name,
+    places: row.opportunity.places,
+    status: row.status,
+  };
+}
+
+export class PrismaApplicationRepository implements ApplicationRepository {
+  constructor(private readonly prisma: PrismaClient) {}
+
+  findOpportunity(opportunityId: number): Promise<ApplicableOpportunity | null> {
+    return this.prisma.opportunity.findUnique({
+      where: { id: opportunityId },
+      select: { id: true, ngoId: true, places: true },
+    });
+  }
+
+  countAccepted(opportunityId: number): Promise<number> {
+    return this.prisma.application.count({ where: { opportunityId, status: 'ACCEPTED' } });
+  }
+
+  async hasApplied(studentId: number, opportunityId: number): Promise<boolean> {
+    const count = await this.prisma.application.count({ where: { studentId, opportunityId } });
+    return count > 0;
+  }
+
+  async create(studentId: number, opportunityId: number): Promise<ApplicationRecord> {
+    try {
+      const row = await this.prisma.application.create({
+        data: { studentId, opportunityId },
+        include,
+      });
+      return toRecord(row);
+    } catch (error) {
+      // @@unique([studentId, opportunityId]): two simultaneous requests cannot both win.
+      if ((error as { code?: string }).code === 'P2002') {
+        throw new ConflictError('You already applied');
+      }
+      throw error;
+    }
+  }
+}

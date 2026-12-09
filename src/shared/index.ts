@@ -5,3 +5,5 @@ export * from './certificate';
 export * from './leaderboard';
 export * from './opportunity';
 export * from './reminders';
+export * from './applications';
+export * from './applications';
