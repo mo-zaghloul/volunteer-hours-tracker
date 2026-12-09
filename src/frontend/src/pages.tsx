@@ -9,6 +9,7 @@ import { StudentLookupPage } from './pages/StudentLookupPage';
 import { VolunteersPage } from './pages/VolunteersPage';
 import { OpportunitiesPage } from './pages/OpportunitiesPage';
 import { HomePage } from './pages/HomePage';
+import { ApplicantsPage } from './pages/ApplicantsPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 
@@ -37,6 +38,13 @@ export const pages: Page[] = [
     hint: 'Post an opportunity and see your list',
     roles: ['NGO'],
     render: () => <OpportunitiesPage />,
+  },
+  {
+    path: '/opportunities/:id/applicants',
+    label: 'Applicants',
+    roles: ['NGO'],
+    inMenu: false,
+    render: (params) => <ApplicantsPage opportunityId={params.id} />,
   },
   {
     path: '/opportunities/:id',
