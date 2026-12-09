@@ -16,11 +16,13 @@ let applications: InMemoryApplicationRepository;
 let users: Map<string, User>;
 let response: request.Response;
 let applicationId = 0;
+let listedCount = -1;
 
 Before(function () {
   ({ app, applications } = buildApplicationsApp());
   users = new Map();
   applicationId = 0;
+  listedCount = -1;
 });
 
 /** Registers a user through the real auth API, once per name. */
@@ -88,6 +90,13 @@ When(
   },
 );
 
+When('the student {string} opens their applications', async function (name: string) {
+  const student = await ensureUser('STUDENT', name);
+  const res = await request(app).get('/api/me/applications').set(bearer(student.token));
+  assert.equal(res.status, 200);
+  listedCount = (res.body as unknown[]).length;
+});
+
 Then(
   'the application request is answered with {int} and {string}',
   function (status: number, expected: string) {
@@ -95,3 +104,7 @@ Then(
     assert.equal(response.body.status ?? response.body.message, expected);
   },
 );
+
+Then('the list of applications has {int} entries', function (count: number) {
+  assert.equal(listedCount, count);
+});
