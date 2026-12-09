@@ -11,7 +11,7 @@ async function setUp(places = 1) {
   return { app, applications, ngo, student };
 }
 
-describe('POST /api/opportunities/:opportunityId/applications (VHT-10)', () => {
+describe('POST /api/opportunities/:opportunityId/applications (VHT-25)', () => {
   it('answers 201 and status APPLIED for a student', async () => {
     const { app, student } = await setUp();
     const res = await request(app)

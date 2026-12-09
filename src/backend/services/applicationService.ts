@@ -22,7 +22,7 @@ function toDto(record: ApplicationRecord): ApplicationDto {
 export class ApplicationService {
   constructor(private readonly repository: ApplicationRepository) {}
 
-  /** VHT-10: a student applies to an opportunity. */
+  /** VHT-25: a student applies to an opportunity. */
   async apply(student: AuthUser, opportunityId: number): Promise<ApplicationDto> {
     const opportunity = await this.repository.findOpportunity(opportunityId);
     if (!opportunity) throw new NotFoundError('Opportunity not found');

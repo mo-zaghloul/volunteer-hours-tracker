@@ -1,5 +1,5 @@
 Feature: Apply to opportunities and decide applications
-  VHT-10 (apply), VHT-11a (accept), VHT-11b (reject), VHT-12 (my applications)
+  VHT-25 (apply), VHT-11a (accept), VHT-11b (reject), VHT-12 (my applications)
 
   Scenario Outline: A student applies to an opportunity
     Given the opportunity of NGO "Green Cairo" has <places> places and <accepted> accepted volunteers

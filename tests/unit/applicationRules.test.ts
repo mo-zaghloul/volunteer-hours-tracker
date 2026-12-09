@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { assertCanApply } from '../../src/backend/services/applicationRules';
 
-describe('assertCanApply: VHT-10', () => {
+describe('assertCanApply: VHT-25', () => {
   const base = { alreadyApplied: false, acceptedCount: 0, places: 5 };
 
   it('lets a student apply when there are free places', () => {

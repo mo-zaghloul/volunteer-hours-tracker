@@ -22,7 +22,7 @@ beforeEach(() => {
   service = new ApplicationService(repository);
 });
 
-describe('ApplicationService.apply: VHT-10', () => {
+describe('ApplicationService.apply: VHT-25', () => {
   it('creates an application with status APPLIED', async () => {
     const result = await service.apply(student, 1);
     expect(result).toMatchObject({

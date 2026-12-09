@@ -33,7 +33,7 @@ export function createApplicationsRouter(
 ): Router {
   const router = Router();
 
-  // VHT-10
+  // VHT-25
   router.post(
     '/opportunities/:opportunityId/applications',
     guards.requireStudent,
