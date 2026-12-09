@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assertCanAccept, assertCanApply } from '../../src/backend/services/applicationRules';
+import { assertCanApply, assertCanDecide } from '../../src/backend/services/applicationRules';
 
 describe('assertCanApply: VHT-25', () => {
   const base = { alreadyApplied: false, acceptedCount: 0, places: 5 };
@@ -27,19 +27,29 @@ describe('assertCanApply: VHT-25', () => {
   });
 });
 
-describe('assertCanAccept: VHT-27', () => {
-  const base = { status: 'APPLIED', acceptedCount: 0, places: 2 };
+describe('assertCanDecide: VHT-27 (accept) and VHT-28 (reject)', () => {
+  const base = { status: 'APPLIED', decision: 'ACCEPTED' as const, acceptedCount: 0, places: 2 };
 
-  it('accepts a pending application when a place is free', () => {
-    expect(() => assertCanAccept(base)).not.toThrow();
+  it('VHT-27: accepts a pending application when a place is free', () => {
+    expect(() => assertCanDecide(base)).not.toThrow();
   });
 
-  it('refuses with "No places left" when all places are taken', () => {
-    expect(() => assertCanAccept({ ...base, acceptedCount: 2 })).toThrow('No places left');
+  it('VHT-27: refuses to accept with "No places left" when all places are taken', () => {
+    expect(() => assertCanDecide({ ...base, acceptedCount: 2 })).toThrow('No places left');
+  });
+
+  it('VHT-28: rejects a pending application', () => {
+    expect(() => assertCanDecide({ ...base, decision: 'REJECTED' })).not.toThrow();
+  });
+
+  it('VHT-28: rejecting is allowed even when the opportunity is full', () => {
+    expect(() =>
+      assertCanDecide({ ...base, decision: 'REJECTED', acceptedCount: 2 }),
+    ).not.toThrow();
   });
 
   it.each(['ACCEPTED', 'REJECTED'])('refuses an application that is already %s', (status) => {
-    expect(() => assertCanAccept({ ...base, status })).toThrow(
+    expect(() => assertCanDecide({ ...base, status })).toThrow(
       'This application was already decided',
     );
   });

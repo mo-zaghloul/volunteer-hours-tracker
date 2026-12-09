@@ -116,3 +116,34 @@ describe('ApplicationService.listApplicants', () => {
     await expect(service.listApplicants(ngo, 99)).rejects.toThrow('Opportunity not found');
   });
 });
+
+describe('ApplicationService.decide: VHT-28 (reject)', () => {
+  it('rejects a pending application', async () => {
+    const pending = repository.seedApplication({ studentId: 7, opportunityId: 1 });
+    const result = await service.decide(ngo, pending.id, 'REJECTED');
+    expect(result.status).toBe('REJECTED');
+  });
+
+  it('can reject even when the opportunity is full', async () => {
+    acceptVolunteers(1, 2);
+    const pending = repository.seedApplication({ studentId: 7, opportunityId: 1 });
+    const result = await service.decide(ngo, pending.id, 'REJECTED');
+    expect(result.status).toBe('REJECTED');
+  });
+
+  it('a rejected application cannot be accepted afterwards', async () => {
+    const pending = repository.seedApplication({ studentId: 7, opportunityId: 1 });
+    await service.decide(ngo, pending.id, 'REJECTED');
+    await expect(service.decide(ngo, pending.id, 'ACCEPTED')).rejects.toThrow(
+      'This application was already decided',
+    );
+  });
+
+  it('only the owning NGO can reject (nothing saved)', async () => {
+    const pending = repository.seedApplication({ studentId: 7, opportunityId: 1 });
+    await expect(service.decide(otherNgo, pending.id, 'REJECTED')).rejects.toThrow(
+      'You do not own this opportunity',
+    );
+    expect((await repository.findApplication(pending.id))?.status).toBe('APPLIED');
+  });
+});

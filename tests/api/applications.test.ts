@@ -143,3 +143,31 @@ describe('GET /api/opportunities/:opportunityId/applications (NGO applicants)', 
     expect(forbidden.status).toBe(403);
   });
 });
+
+describe('POST /api/applications/:applicationId/decision (VHT-28 reject)', () => {
+  it('answers 200 and REJECTED when the owning NGO rejects', async () => {
+    const { app, applications, ngo, student } = await setUp();
+    const pending = applications.seedApplication({ studentId: student.id, opportunityId: 10 });
+    const res = await request(app)
+      .post(`/api/applications/${pending.id}/decision`)
+      .set(bearer(ngo.token))
+      .send({ decision: 'REJECTED' });
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('REJECTED');
+  });
+
+  it('answers 409 when the application was already decided', async () => {
+    const { app, applications, ngo, student } = await setUp();
+    const decided = applications.seedApplication({
+      studentId: student.id,
+      opportunityId: 10,
+      status: 'ACCEPTED',
+    });
+    const res = await request(app)
+      .post(`/api/applications/${decided.id}/decision`)
+      .set(bearer(ngo.token))
+      .send({ decision: 'REJECTED' });
+    expect(res.status).toBe(409);
+    expect(res.body.message).toBe('This application was already decided');
+  });
+});
