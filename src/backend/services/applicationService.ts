@@ -1,11 +1,11 @@
 import type { ApplicationDto, ApplicationStatus, AuthUser } from '@vht/shared';
 import type { ApplicationDecision } from '@vht/shared';
-import { ForbiddenError, NotFoundError, ValidationError } from '../errors';
+import { ForbiddenError, NotFoundError } from '../errors';
 import type {
   ApplicationRecord,
   ApplicationRepository,
 } from '../repositories/applicationRepository';
-import { assertCanAccept, assertCanApply } from './applicationRules';
+import { assertCanApply, assertCanDecide } from './applicationRules';
 
 function toDto(record: ApplicationRecord): ApplicationDto {
   return {
@@ -50,25 +50,26 @@ export class ApplicationService {
     return (await this.repository.findByOpportunity(opportunity.id, status)).map(toDto);
   }
 
-  /** VHT-27: the NGO accepts an applicant. Rejecting arrives with VHT-28. */
+  /** VHT-27 (accept) and VHT-28 (reject): the owning NGO decides a pending application. */
   async decide(
     ngo: AuthUser,
     applicationId: number,
     decision: ApplicationDecision,
   ): Promise<ApplicationDto> {
-    if (decision !== 'ACCEPTED') {
-      throw new ValidationError([{ field: 'decision', message: 'Rejecting is not available yet' }]);
-    }
     const application = await this.repository.findApplication(applicationId);
     if (!application) throw new NotFoundError('Application not found');
     if (application.ngoId !== ngo.id) throw new ForbiddenError('You do not own this opportunity');
 
-    assertCanAccept({
+    assertCanDecide({
       status: application.status,
-      acceptedCount: await this.repository.countAccepted(application.opportunityId),
+      decision,
+      acceptedCount:
+        decision === 'ACCEPTED'
+          ? await this.repository.countAccepted(application.opportunityId)
+          : 0,
       places: application.places,
     });
 
-    return toDto(await this.repository.updateStatus(application.id, 'ACCEPTED'));
+    return toDto(await this.repository.updateStatus(application.id, decision));
   }
 }

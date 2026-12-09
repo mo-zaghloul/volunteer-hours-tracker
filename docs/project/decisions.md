@@ -7,3 +7,4 @@
 - 2026-12-03: `errors.ts` gained NotFoundError (404), ForbiddenError (403) and RuleViolationError (422, stable `error` code + backlog message).
 - MVP 2: an opportunity is full when ACCEPTED applications >= places; pending applications do not take a place.
 - MVP 2: the application routes get their role guards injected (requireStudent, requireNgo) like the hours router.
+- MVP 2: an NGO may reject an application even when the opportunity is full; only accepting needs a free place.

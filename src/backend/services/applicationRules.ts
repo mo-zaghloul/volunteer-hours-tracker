@@ -1,4 +1,5 @@
 import { ConflictError } from '../errors';
+import type { ApplicationDecision } from '@vht/shared';
 
 /**
  * MVP 2 business rules (VHT-25, VHT-27, VHT-28): pure functions, no database, no HTTP.
@@ -20,15 +21,18 @@ export function assertCanApply(check: ApplyCheck): void {
   if (check.acceptedCount >= check.places) throw new ConflictError('No places left');
 }
 
-export interface AcceptCheck {
+export interface DecisionCheck {
   /** APPLIED | ACCEPTED | REJECTED */
   status: string;
+  decision: ApplicationDecision;
   acceptedCount: number;
   places: number;
 }
 
-/** VHT-27. Only a pending (APPLIED) application can be accepted, and only if a place is free. */
-export function assertCanAccept(check: AcceptCheck): void {
+/** VHT-27, VHT-28. Only a pending application can be decided; only accepting needs a free place. */
+export function assertCanDecide(check: DecisionCheck): void {
   if (check.status !== 'APPLIED') throw new ConflictError('This application was already decided');
-  if (check.acceptedCount >= check.places) throw new ConflictError('No places left');
+  if (check.decision === 'ACCEPTED' && check.acceptedCount >= check.places) {
+    throw new ConflictError('No places left');
+  }
 }
