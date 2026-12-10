@@ -92,6 +92,7 @@ export function createApp(deps: AppDependencies = {}) {
   const applications = new ApplicationService(
     deps.applicationRepository ??
       lazy<ApplicationRepository>(() => new PrismaApplicationRepository(getPrisma())),
+    deps.now,
   );
   app.use(
     '/api',

@@ -24,6 +24,14 @@ export interface ApplicationRecord {
   status: string;
 }
 
+/** An upcoming opportunity as the student list shows it. */
+export interface UpcomingOpportunity extends ApplicableOpportunity {
+  title: string;
+  description: string;
+  ngoName: string;
+  date: Date;
+}
+
 /** The only thing the application service knows about storage. Tests use an in-memory version. */
 export interface ApplicationRepository {
   findOpportunity(opportunityId: number): Promise<ApplicableOpportunity | null>;
@@ -34,6 +42,8 @@ export interface ApplicationRepository {
   updateStatus(applicationId: number, status: 'ACCEPTED' | 'REJECTED'): Promise<ApplicationRecord>;
   findByOpportunity(opportunityId: number, status?: string): Promise<ApplicationRecord[]>;
   findByStudent(studentId: number): Promise<ApplicationRecord[]>;
+  /** Not cancelled opportunities on or after `from`, soonest first. */
+  findUpcomingOpportunities(from: Date): Promise<UpcomingOpportunity[]>;
 }
 
 const include = {
@@ -150,5 +160,22 @@ export class PrismaApplicationRepository implements ApplicationRepository {
       orderBy: { id: 'desc' },
     });
     return rows.map(toRecord);
+  }
+
+  async findUpcomingOpportunities(from: Date): Promise<UpcomingOpportunity[]> {
+    const rows = await this.prisma.opportunity.findMany({
+      where: { date: { gte: from }, cancelledAt: null },
+      orderBy: { date: 'asc' },
+      select: {
+        id: true,
+        ngoId: true,
+        places: true,
+        title: true,
+        description: true,
+        date: true,
+        ngo: { select: { name: true } },
+      },
+    });
+    return rows.map(({ ngo, ...o }) => ({ ...o, ngoName: ngo.name }));
   }
 }

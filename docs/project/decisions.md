@@ -8,3 +8,5 @@
 - MVP 2: an opportunity is full when ACCEPTED applications >= places; pending applications do not take a place.
 - MVP 2: the application routes get their role guards injected (requireStudent, requireNgo) like the hours router.
 - MVP 2: an NGO may reject an application even when the opportunity is full; only accepting needs a free place.
+- Coverage: `npm run test:coverage` (CI) fails below 80% statements, branches, functions and lines. It measures the backend, the shared contract and the frontend logic in `src/frontend/src/lib`. Excluded: start-up wiring (`server.ts`, `db.ts`, `prisma/`) and the Prisma repository classes, which only translate calls to SQL; every service is tested against an in-memory repository with the same interface.
+- Deployment: one Docker image; the API serves the built web app on the same port, so the app has one public URL. Render (free plan) builds it from `render.yaml`. Its disk is not kept between restarts, so `SEED_DEMO=true` refills the demo data on every start.

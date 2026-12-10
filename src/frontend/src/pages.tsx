@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { PageInfo } from './lib/routes';
+import { FindOpportunitiesPage } from './pages/FindOpportunitiesPage';
 import { ReminderSettingsPage } from './pages/ReminderSettingsPage';
 import { LeaderboardPage } from './pages/LeaderboardPage';
 import { CertificatePage } from './pages/CertificatePage';
@@ -53,6 +54,13 @@ export const pages: Page[] = [
     roles: ['NGO'],
     inMenu: false,
     render: (params) => <VolunteersPage opportunityId={params.id} />,
+  },
+  {
+    path: '/find',
+    label: 'Find opportunities',
+    hint: 'Upcoming activities you can apply to',
+    roles: ['STUDENT'],
+    render: () => <FindOpportunitiesPage />,
   },
   {
     path: '/applications',

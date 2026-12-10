@@ -14,3 +14,17 @@ export interface ApplicationDto {
   opportunityDate: string; // ISO 8601
   status: ApplicationStatus;
 }
+
+/** GET /api/opportunities/open: upcoming opportunities a student can browse and apply to. */
+export interface OpenOpportunityDto {
+  id: number;
+  title: string;
+  description: string;
+  ngoName: string;
+  date: string; // ISO 8601
+  places: number;
+  /** places minus ACCEPTED applications; pending ones do not take a place. */
+  placesLeft: number;
+  /** The signed-in student's application, or null when they have not applied. */
+  myStatus: ApplicationStatus | null;
+}

@@ -3,10 +3,13 @@ import type {
   ApplicableOpportunity,
   ApplicationRecord,
   ApplicationRepository,
+  UpcomingOpportunity,
 } from '../../src/backend/repositories/applicationRepository';
 
 export interface SeedOpportunity extends ApplicableOpportunity {
   title?: string;
+  description?: string;
+  cancelled?: boolean;
   ngoName?: string;
   date?: Date;
 }
@@ -20,6 +23,8 @@ export interface SeedApplication {
 
 interface StoredOpportunity extends ApplicableOpportunity {
   title: string;
+  description: string;
+  cancelled?: boolean;
   ngoName: string;
   date: Date;
 }
@@ -32,6 +37,7 @@ export class InMemoryApplicationRepository implements ApplicationRepository {
   seedOpportunity(data: SeedOpportunity): void {
     this.opportunities.push({
       title: `Opportunity ${data.id}`,
+      description: 'Help out',
       ngoName: `NGO ${data.ngoId}`,
       date: new Date('2026-12-05T06:00:00Z'),
       ...data,
@@ -103,5 +109,20 @@ export class InMemoryApplicationRepository implements ApplicationRepository {
 
   async findByStudent(studentId: number): Promise<ApplicationRecord[]> {
     return this.applications.filter((a) => a.studentId === studentId).reverse();
+  }
+
+  async findUpcomingOpportunities(from: Date): Promise<UpcomingOpportunity[]> {
+    return this.opportunities
+      .filter((o) => !o.cancelled && o.date.getTime() >= from.getTime())
+      .sort((a, b) => a.date.getTime() - b.date.getTime())
+      .map((o) => ({
+        id: o.id,
+        ngoId: o.ngoId,
+        places: o.places,
+        title: o.title,
+        description: o.description,
+        ngoName: o.ngoName,
+        date: o.date,
+      }));
   }
 }

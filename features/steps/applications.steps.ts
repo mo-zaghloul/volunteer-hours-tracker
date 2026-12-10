@@ -108,3 +108,32 @@ Then(
 Then('the list of applications has {int} entries', function (count: number) {
   assert.equal(listedCount, count);
 });
+
+// Browsing upcoming opportunities (the list a student applies from). "Now" is 2026-12-06.
+let openList: { placesLeft: number; myStatus: string | null }[] = [];
+
+Given('the opportunity takes place on {string}', function (day: string) {
+  const opportunity = applications.opportunities.find((o) => o.id === OPPORTUNITY_ID);
+  assert.ok(opportunity, 'seed the opportunity first');
+  opportunity.date = new Date(`${day}T06:00:00Z`);
+});
+
+When('the student {string} opens the open opportunities', async function (name: string) {
+  const student = await ensureUser('STUDENT', name);
+  const res = await request(app).get('/api/opportunities/open').set(bearer(student.token));
+  assert.equal(res.status, 200);
+  openList = res.body;
+});
+
+Then(
+  'the student sees {int} opportunity with {int} places left and status {string}',
+  function (count: number, left: number, status: string) {
+    assert.equal(openList.length, count);
+    assert.equal(openList[0].placesLeft, left);
+    assert.equal(openList[0].myStatus ?? 'none', status);
+  },
+);
+
+Then('the student sees {int} opportunities', function (count: number) {
+  assert.equal(openList.length, count);
+});

@@ -52,6 +52,11 @@ export function createApplicationsRouter(
 ): Router {
   const router = Router();
 
+  // VHT-25: the list a student applies from
+  router.get('/opportunities/open', guards.requireStudent, async (req, res) => {
+    res.json(await service.listOpen(caller(req)));
+  });
+
   // VHT-25
   router.post(
     '/opportunities/:opportunityId/applications',

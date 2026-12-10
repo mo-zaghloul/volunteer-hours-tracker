@@ -34,3 +34,21 @@ Feature: Apply to opportunities and decide applications
     Given the opportunity of NGO "Green Cairo" has 5 places and 0 accepted volunteers
     When the student "Sara Ali" opens their applications
     Then the list of applications has 0 entries
+
+  Scenario Outline: A student browses upcoming opportunities to apply to
+    Given the opportunity of NGO "Green Cairo" has <places> places and <accepted> accepted volunteers
+    And the opportunity takes place on "2026-12-20"
+    And the student "Sara Ali" has <existing> application for it
+    When the student "Sara Ali" opens the open opportunities
+    Then the student sees 1 opportunity with <left> places left and status "<status>"
+
+    Examples:
+      | places | accepted | existing | left | status  |
+      | 5      | 2        | no       | 3    | none    |
+      | 2      | 2        | an       | 0    | APPLIED |
+
+  Scenario: A past opportunity is not listed for students
+    Given the opportunity of NGO "Green Cairo" has 5 places and 0 accepted volunteers
+    And the opportunity takes place on "2026-12-01"
+    When the student "Sara Ali" opens the open opportunities
+    Then the student sees 0 opportunities
