@@ -7,7 +7,7 @@ hours, and students get a trusted record of verified hours.
 
 - Deployed app: **https://volunteer-hours-tracker-production.up.railway.app**
 - Health check: https://volunteer-hours-tracker-production.up.railway.app/api/health
-- Jira board: (add link)
+- Jira board: https://volunterhourstrack.atlassian.net/jira/software/projects/VHT/summary
 
 Demo accounts (password `volunteer2026` for all, created by `npm run db:seed`):
 
