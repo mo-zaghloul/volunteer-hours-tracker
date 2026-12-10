@@ -5,7 +5,8 @@ hours, and students get a trusted record of verified hours.
 
 ## Live app
 
-- Deployed app: **https://volunteer-hours-tracker.onrender.com** (replace with your Render URL)
+- Deployed app: **https://volunteer-hours-tracker-production.up.railway.app**
+- Health check: https://volunteer-hours-tracker-production.up.railway.app/api/health
 - Jira board: (add link)
 
 Demo accounts (password `volunteer2026` for all, created by `npm run db:seed`):
@@ -37,10 +38,12 @@ Demo accounts (password `volunteer2026` for all, created by `npm run db:seed`):
 One Docker image runs everything: the API serves the built web app on the same port.
 
 - Locally: `docker compose up --build`, then open http://localhost:3000
-- Render: New > Blueprint > choose this repository. `render.yaml` builds the `Dockerfile`, generates `JWT_SECRET` and
-  sets `SEED_DEMO=true`. Every push to `main` deploys again.
-- Roll back: in Render, open the service > Events > pick the last good deploy > Rollback. Or `git revert` the bad
-  commit on `main` and let it deploy.
+- Railway (live): New Project > Deploy from GitHub repo > this repository. Railway builds the `Dockerfile`.
+  Variables: `JWT_SECRET` (random secret) and `SEED_DEMO=true`. Settings > Networking > Generate Domain.
+  Every push to `main` deploys again. The SQLite file lives in the container, so each deploy starts from the demo data.
+- Render also works: New > Blueprint > choose this repository (`render.yaml`). Render asks for card verification.
+- Roll back: in Railway, open the service > Deployments > pick the last good deploy > Redeploy. Or `git revert` the
+  bad commit on `main` and let it deploy.
 
 ## Release
 
