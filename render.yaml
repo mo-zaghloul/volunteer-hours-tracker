@@ -1,0 +1,14 @@
+# Render Blueprint: New > Blueprint > pick this repository. Render builds the Dockerfile.
+# Free plan note: the disk is not kept between deploys or restarts, so SEED_DEMO refills demo data.
+services:
+  - type: web
+    name: volunteer-hours-tracker
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SEED_DEMO
+        value: 'true'

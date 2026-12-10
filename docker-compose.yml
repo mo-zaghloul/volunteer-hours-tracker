@@ -1,0 +1,14 @@
+# Run the production image locally: docker compose up --build, then open http://localhost:3000
+services:
+  app:
+    build: .
+    ports:
+      - '3000:3000'
+    environment:
+      JWT_SECRET: change-me-for-local-docker
+      SEED_DEMO: 'true'
+    volumes:
+      - vht-data:/app/data
+
+volumes:
+  vht-data:
