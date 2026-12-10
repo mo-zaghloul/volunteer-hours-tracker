@@ -1,4 +1,4 @@
-import type { ApplicationDto, ApplicationStatus, AuthUser } from '@vht/shared';
+import type { ApplicationDto, ApplicationStatus, AuthUser, OpenOpportunityDto } from '@vht/shared';
 import type { ApplicationDecision } from '@vht/shared';
 import { ForbiddenError, NotFoundError } from '../errors';
 import type {
@@ -21,7 +21,35 @@ function toDto(record: ApplicationRecord): ApplicationDto {
 }
 
 export class ApplicationService {
-  constructor(private readonly repository: ApplicationRepository) {}
+  constructor(
+    private readonly repository: ApplicationRepository,
+    /** Injected clock (repo guide), so tests can fix "now". */
+    private readonly now: () => Date = () => new Date(),
+  ) {}
+
+  /**
+   * The student's list to apply from: upcoming opportunities with places left and
+   * the student's own status, so the page shows Apply, Full or the application status.
+   */
+  async listOpen(student: AuthUser): Promise<OpenOpportunityDto[]> {
+    const [opportunities, mine] = await Promise.all([
+      this.repository.findUpcomingOpportunities(this.now()),
+      this.repository.findByStudent(student.id),
+    ]);
+    const myStatus = new Map(mine.map((a) => [a.opportunityId, a.status as ApplicationStatus]));
+    return Promise.all(
+      opportunities.map(async (o) => ({
+        id: o.id,
+        title: o.title,
+        description: o.description,
+        ngoName: o.ngoName,
+        date: o.date.toISOString(),
+        places: o.places,
+        placesLeft: Math.max(0, o.places - (await this.repository.countAccepted(o.id))),
+        myStatus: myStatus.get(o.id) ?? null,
+      })),
+    );
+  }
 
   /** VHT-25: a student applies to an opportunity. */
   async apply(student: AuthUser, opportunityId: number): Promise<ApplicationDto> {

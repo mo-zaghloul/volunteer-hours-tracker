@@ -11,3 +11,8 @@ export function statusLabel(status: ApplicationStatus): string {
 export function canDecide(status: ApplicationStatus): boolean {
   return status === 'APPLIED';
 }
+
+/** "3 of 5 places left", "Full" */
+export function placesText(placesLeft: number, places: number): string {
+  return placesLeft === 0 ? 'Full' : `${placesLeft} of ${places} places left`;
+}

@@ -4,6 +4,9 @@ import { InMemoryUserRepository } from './inMemoryUserRepository';
 
 export { bearer, signUp } from './hoursTestApp';
 
+/** "Now" for the open-opportunities list: 2026-12-06 10:00 in Cairo. */
+export const APPLICATIONS_NOW = new Date('2026-12-06T08:00:00Z');
+
 /** The real app (real auth, real routes) with an in-memory application repository. */
 export function buildApplicationsApp() {
   const applications = new InMemoryApplicationRepository();
@@ -12,6 +15,7 @@ export function buildApplicationsApp() {
     applicationRepository: applications,
     jwtSecret: 'test-secret',
     bcryptRounds: 4,
+    now: () => APPLICATIONS_NOW,
   });
   return { app, applications };
 }
